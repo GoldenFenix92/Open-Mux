@@ -1,15 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:open_mux/domain/entities/export_config.dart';
-import 'package:open_mux/domain/entities/hardware_profile.dart';
-import 'package:open_mux/domain/entities/media_metadata.dart';
-import 'package:open_mux/domain/entities/output_catalog.dart';
-import 'package:open_mux/domain/entities/processing_task.dart';
-import 'package:open_mux/domain/entities/quality_option.dart';
-import 'package:open_mux/domain/errors/backend_exception.dart';
-import 'package:open_mux/domain/repositories/media_processing_backend.dart';
-import 'package:open_mux/presentation/state/workspace_controller.dart';
+import 'package:open_mux/features/media/domain/entities/export_config.dart';
+import 'package:open_mux/features/hardware/domain/entities/hardware_profile.dart';
+import 'package:open_mux/features/media/domain/entities/media_metadata.dart';
+import 'package:open_mux/features/media/domain/entities/output_catalog.dart';
+import 'package:open_mux/features/media/domain/entities/processing_task.dart';
+import 'package:open_mux/features/media/domain/entities/quality_option.dart';
+import 'package:open_mux/features/media/domain/errors/engine_exception.dart';
+import 'package:open_mux/features/media/domain/engines/media_engine_adapter.dart';
+import 'package:open_mux/features/workspace/presentation/state/workspace_controller.dart';
 
 import '../helpers/test_doubles.dart';
 
@@ -564,6 +564,7 @@ void main() {
       controller.clearFinishedTasks();
       expect(controller.tasks, hasLength(1));
       expect(controller.tasks.single.status, ProcessingTaskStatus.analyzing);
+      expect(controller.tasks.first.status, ProcessingTaskStatus.analyzing);
     });
 
     test('no inicia sin metadatos y expone el motivo', () async {

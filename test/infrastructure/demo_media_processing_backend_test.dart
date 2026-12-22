@@ -1,18 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:open_mux/domain/entities/export_config.dart';
-import 'package:open_mux/domain/entities/processing_request.dart';
-import 'package:open_mux/domain/entities/processing_task.dart';
-import 'package:open_mux/domain/entities/quality_option.dart';
-import 'package:open_mux/domain/repositories/media_processing_backend.dart';
-import 'package:open_mux/domain/services/url_validator.dart';
-import 'package:open_mux/infrastructure/media/demo_media_processing_backend.dart';
+import 'package:open_mux/features/media/domain/entities/export_config.dart';
+import 'package:open_mux/features/media/domain/entities/processing_request.dart';
+import 'package:open_mux/features/media/domain/entities/processing_task.dart';
+import 'package:open_mux/features/media/domain/entities/quality_option.dart';
+import 'package:open_mux/features/media/domain/engines/media_engine_adapter.dart';
+import 'package:open_mux/features/media/domain/services/url_validator.dart';
+import 'package:open_mux/features/media/data/engines/demo_media_engine_adapter.dart';
 
 void main() {
   ProcessingRequest buildRequest(String taskId) {
     const export = VideoExportConfiguration(
       container: VideoContainer.mp4,
+      codec: VideoCodec.h264,
       resolution: QualityOptionFixtures.res720p,
       frameRate: QualityOptionFixtures.fps30,
     );

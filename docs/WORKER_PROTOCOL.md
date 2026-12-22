@@ -24,6 +24,7 @@ flutter run -d chrome --dart-define=OPEN_MUX_WORKER_URL=https://worker.example.c
 | `POST` | `v1/jobs` | Crear un trabajo de exportación |
 | `GET` | `v1/jobs/{job_id}` | Consultar estado y progreso (polling ~900 ms) |
 | `DELETE` | `v1/jobs/{job_id}` | Cancelar un trabajo (best-effort) |
+| `GET` (opcional) | `v1/jobs/{job_id}/events` | WebSocket de progreso en tiempo real |
 
 Todas las peticiones envían `Accept: application/json` y `Content-Type:
 application/json`; el cliente aplica un timeout de 30 s por petición.
@@ -193,7 +194,7 @@ origen de la app:
 ```http
 Access-Control-Allow-Origin: https://tu-app.example
 Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS
-Access-Control-Allow-Headers: Content-Type, Accept
+Access-Control-Allow-Headers: Content-Type, Accept, Authorization
 Access-Control-Max-Age: 600
 ```
 
@@ -218,6 +219,27 @@ El worker es la frontera de confianza; la validación sintáctica del cliente
    respeta los derechos de autor y los términos de cada plataforma.
 6. Si añades autenticación (token Bearer o clave de API), valídala en cada
    endpoint y documéntala; el cliente actual no envía credenciales.
+
+### Autenticación de Cobalt
+
+Open Mux envía la cabecera `Authorization: Api-Key <token>` en cada petición a
+una instancia autohospedada de Cobalt (configurada en Ajustes > Cobalt
+autohospedado). Valida esa clave en cada endpoint de Cobalt y documenta los
+códigos de error de autenticación. Cobalt no expone metadatos nativos, por lo
+que Open Mux los sintetiza desde la URL.
+
+### WebSocket de progreso (opcional)
+
+Si el backend expone `GET v1/jobs/{job_id}/events` como WebSocket, puede empujar
+eventos de progreso en tiempo real en lugar de (o además de) el polling HTTP.
+Mensaje sugerido:
+
+```json
+{ "job_id": "job-abc123", "status": "processing", "progress": 0.65, "message": "Codificando…" }
+```
+
+Open Mux usa polling HTTP por defecto; el WebSocket es una mejora opcional del
+backend y no es necesaria para que la app funcione.
 
 ## Esbozo de implementación
 

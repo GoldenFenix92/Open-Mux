@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_mux/app.dart';
-import 'package:open_mux/domain/entities/export_config.dart';
-import 'package:open_mux/domain/entities/hardware_profile.dart';
-import 'package:open_mux/domain/entities/processing_task.dart';
-import 'package:open_mux/domain/entities/quality_option.dart';
-import 'package:open_mux/domain/errors/backend_exception.dart';
-import 'package:open_mux/domain/repositories/media_processing_backend.dart';
-import 'package:open_mux/presentation/state/workspace_controller.dart';
-import 'package:open_mux/presentation/widgets/render_quality_alert.dart';
-import 'package:open_mux/presentation/widgets/web_render_quality_alert.dart';
+import 'package:open_mux/features/media/domain/entities/export_config.dart';
+import 'package:open_mux/features/hardware/domain/entities/hardware_profile.dart';
+import 'package:open_mux/features/media/domain/entities/processing_task.dart';
+import 'package:open_mux/features/media/domain/entities/quality_option.dart';
+import 'package:open_mux/features/media/domain/errors/engine_exception.dart';
+import 'package:open_mux/features/media/domain/engines/media_engine_adapter.dart';
+import 'package:open_mux/features/settings/data/dependency_service_stub.dart';
+import 'package:open_mux/features/settings/data/repositories/shared_preferences_settings_repository.dart';
+import 'package:open_mux/features/settings/domain/entities/app_settings.dart';
+import 'package:open_mux/features/settings/presentation/state/settings_controller.dart';
+import 'package:open_mux/features/workspace/presentation/state/workspace_controller.dart';
+import 'package:open_mux/features/media/presentation/widgets/render_quality_alert.dart';
+import 'package:open_mux/features/media/presentation/widgets/web_render_quality_alert.dart';
 
-import 'helpers/test_doubles.dart';
+import './helpers/test_doubles.dart';
 
 /// Monta la aplicación completa con hardware/backend controlados.
 Future<WorkspaceController> pumpOpenMux(
@@ -34,7 +38,17 @@ Future<WorkspaceController> pumpOpenMux(
   addTearDown(controller.dispose);
 
   await controller.initialize();
-  await tester.pumpWidget(OpenMuxApp(controller: controller));
+  final settingsController = SettingsController(
+    repository: InMemorySettingsRepository(),
+    dependencyService: const UnavailableDependencyService(),
+    defaults: const AppSettings(),
+    initialSettings: const AppSettings(),
+    onSettingsChanged: controller.applySettings,
+  );
+  addTearDown(settingsController.dispose);
+  await tester.pumpWidget(
+    OpenMuxApp(controller: controller, settingsController: settingsController),
+  );
   await tester.pumpAndSettle();
   return controller;
 }
@@ -303,10 +317,10 @@ void main() {
     );
     await enterAndInspect(tester, 'https://example.com/video');
 
-    final mp3Segment = find.text('Audio MP3');
-    await tester.ensureVisible(mp3Segment);
+    final audioSegment = find.text('Audio');
+    await tester.ensureVisible(audioSegment);
     await tester.pumpAndSettle();
-    await tester.tap(mp3Segment);
+    await tester.tap(audioSegment);
     await tester.pumpAndSettle();
 
     expect(controller.exportKind, ExportKind.audioMp3);
@@ -322,7 +336,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(WebRenderQualityAlert), findsOneWidget);
-    expect(find.text('Bitrate MP3: 320 kbps'), findsOneWidget);
+    expect(find.text('Bitrate de audio: 320 kbps'), findsOneWidget);
     expect(startButton(tester).onPressed, isNull);
 
     final checkbox = find.byKey(const ValueKey('render-quality-ack'));

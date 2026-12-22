@@ -4,17 +4,18 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:open_mux/domain/entities/export_config.dart';
-import 'package:open_mux/domain/entities/processing_request.dart';
-import 'package:open_mux/domain/entities/processing_task.dart';
-import 'package:open_mux/domain/entities/quality_option.dart';
-import 'package:open_mux/domain/errors/backend_exception.dart';
-import 'package:open_mux/domain/repositories/media_processing_backend.dart';
-import 'package:open_mux/infrastructure/media/http_worker_media_processing_backend.dart';
+import 'package:open_mux/features/media/domain/entities/export_config.dart';
+import 'package:open_mux/features/media/domain/entities/processing_request.dart';
+import 'package:open_mux/features/media/domain/entities/processing_task.dart';
+import 'package:open_mux/features/media/domain/entities/quality_option.dart';
+import 'package:open_mux/features/media/domain/errors/engine_exception.dart';
+import 'package:open_mux/features/media/domain/engines/media_engine_adapter.dart';
+import 'package:open_mux/features/media/data/engines/http_worker_media_engine_adapter.dart';
 
 ProcessingRequest buildRequest(String taskId) {
   const export = VideoExportConfiguration(
     container: VideoContainer.mp4,
+    codec: VideoCodec.h264,
     resolution: QualityOption(
       id: '1080p',
       label: '1080p',
@@ -176,12 +177,16 @@ void main() {
             expect(body['export'], <String, Object?>{
               'kind': 'video',
               'container': 'mp4',
+              'video_codec': 'h264',
               'resolution': '1080p',
               'width': 1920,
               'height': 1080,
               'fps': 30,
             });
-            expect(body['output_filename'], 'video_de_prueba_1080p_30fps.mp4');
+            expect(
+              body['output_filename'],
+              'video_de_prueba_1080p_30fps_h264.mp4',
+            );
             return http.Response(
               jsonEncode(<String, Object?>{
                 'job_id': 'job-abc',

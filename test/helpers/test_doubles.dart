@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:open_mux/domain/entities/hardware_profile.dart';
-import 'package:open_mux/domain/entities/media_metadata.dart';
-import 'package:open_mux/domain/entities/processing_request.dart';
-import 'package:open_mux/domain/repositories/media_processing_backend.dart';
-import 'package:open_mux/domain/services/hardware_capability_service.dart';
+import 'package:open_mux/features/hardware/domain/entities/hardware_profile.dart';
+import 'package:open_mux/features/media/domain/entities/media_metadata.dart';
+import 'package:open_mux/features/media/domain/entities/processing_request.dart';
+import 'package:open_mux/features/media/domain/engines/media_engine_adapter.dart';
+import 'package:open_mux/features/hardware/domain/services/hardware_capability_service.dart';
 
 /// Servicio de hardware que devuelve siempre un perfil fijo.
 class FixedHardwareService implements HardwareCapabilityService {
@@ -83,18 +83,29 @@ HardwareProfile webProfile(
 }
 
 /// Backend controlable desde pruebas: inspect configurable y stream manual.
-class FakeMediaBackend implements MediaProcessingBackend {
+class FakeMediaBackend implements MediaEngineAdapter {
   FakeMediaBackend({
     this.metadata,
     this.isDemo = false,
     this.inspectError,
+    this.id = 'test',
+    this.kind = MediaEngineKind.worker,
   });
 
   @override
-  final bool isDemo;
+  final String id;
+
+  @override
+  final MediaEngineKind kind;
 
   @override
   String get name => isDemo ? 'Simulador de prueba' : 'Worker de prueba';
+
+  @override
+  EngineCapabilities get capabilities => const EngineCapabilities();
+
+  @override
+  final bool isDemo;
 
   MediaMetadata? metadata;
   Object? inspectError;

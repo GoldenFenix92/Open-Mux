@@ -1,26 +1,23 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import 'app.dart';
-import 'core/app_config.dart';
-import 'infrastructure/hardware/hardware_capability_factory.dart';
-import 'infrastructure/media/media_processing_factory.dart';
-import 'presentation/state/workspace_controller.dart';
+import './app.dart';
+import './core/di/service_locator.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final config = AppConfig.fromEnvironment();
-  final controller = WorkspaceController(
-    hardwareService: createHardwareCapabilityService(),
-    backend: createMediaProcessingBackend(config),
-    isWeb: kIsWeb,
+  final dependencies = await setupServiceLocator();
+
+  // El análisis de hardware y la carga de la cola son asíncronos; la UI
+  // muestra su estado de carga mientras tanto.
+  unawaited(dependencies.workspaceController.initialize());
+
+  runApp(
+    OpenMuxApp(
+      controller: dependencies.workspaceController,
+      settingsController: dependencies.settingsController,
+    ),
   );
-
-  // El análisis de hardware es asíncrono; la UI muestra su estado de carga.
-  unawaited(controller.initialize());
-
-  runApp(OpenMuxApp(controller: controller));
 }

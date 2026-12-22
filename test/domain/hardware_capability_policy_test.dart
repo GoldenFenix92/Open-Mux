@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:open_mux/domain/entities/hardware_profile.dart';
-import 'package:open_mux/domain/services/hardware_capability_policy.dart';
+import 'package:open_mux/features/hardware/domain/entities/hardware_profile.dart';
+import 'package:open_mux/features/hardware/domain/services/hardware_capability_policy.dart';
 
 void main() {
   group('HardwareCapabilityPolicy.classifyIo', () {

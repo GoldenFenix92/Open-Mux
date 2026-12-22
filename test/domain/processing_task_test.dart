@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:open_mux/domain/entities/export_config.dart';
-import 'package:open_mux/domain/entities/processing_task.dart';
+import 'package:open_mux/features/media/domain/entities/export_config.dart';
+import 'package:open_mux/features/media/domain/entities/processing_task.dart';
+import 'package:open_mux/features/media/domain/entities/quality_option.dart';
 
 void main() {
   group('Ciclo de vida de tareas', () {
@@ -61,7 +62,10 @@ void main() {
   });
 
   test('ProcessingTask calcula el porcentaje y conserva datos al copiar', () {
-    const export = Mp3ExportConfiguration(bitrateKbps: 192);
+    const export = AudioExportConfiguration(
+      format: AudioFormat.mp3,
+      bitrateKbps: 192,
+    );
     final created = DateTime(2026, 1, 2, 3, 4, 5);
     final task = ProcessingTask(
       id: 'task-1',

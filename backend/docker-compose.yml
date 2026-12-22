@@ -1,0 +1,50 @@
+version: "3.8"
+
+services:
+  worker:
+    build:
+      context: ./worker
+      dockerfile: Dockerfile
+    container_name: openmux-worker
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - WORKER_TOKEN=${WORKER_TOKEN:-}
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
+      - MAX_DURATION_SECONDS=${MAX_DURATION_SECONDS:-3600}
+      - MAX_FILE_SIZE_MB=${MAX_FILE_SIZE_MB:-2000}
+      - CONCURRENT_JOBS=${CONCURRENT_JOBS:-2}
+      - TMP_DIR=/tmp/openmux
+    volumes:
+      - openmux_tmp:/tmp/openmux
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - openmux
+
+  # Opcional: instancia autohospedada de Cobalt como pasarela de descarga.
+  # Cobalt no ofrece inspección nativa de metadatos; Open Mux los sintetiza.
+  cobalt:
+    image: ghcr.io/arl/cobalt:latest
+    container_name: openmux-cobalt
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      - COBALT_API_KEY=${COBALT_API_KEY:-}
+    volumes:
+      - cobalt_data:/data
+    networks:
+      - openmux
+
+volumes:
+  openmux_tmp:
+  cobalt_data:
+
+networks:
+  openmux:

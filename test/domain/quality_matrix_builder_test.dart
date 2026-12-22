@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:open_mux/domain/entities/hardware_profile.dart';
-import 'package:open_mux/domain/entities/output_catalog.dart';
-import 'package:open_mux/domain/entities/output_quality_matrix.dart';
-import 'package:open_mux/domain/entities/quality_option.dart';
-import 'package:open_mux/domain/services/quality_matrix_builder.dart';
+import 'package:open_mux/features/hardware/domain/entities/hardware_profile.dart';
+import 'package:open_mux/features/media/domain/entities/output_catalog.dart';
+import 'package:open_mux/features/media/domain/entities/output_quality_matrix.dart';
+import 'package:open_mux/features/media/domain/entities/quality_option.dart';
+import 'package:open_mux/features/media/domain/services/quality_matrix_builder.dart';
 
 import '../helpers/test_doubles.dart';
 
@@ -45,7 +45,7 @@ void main() {
 
     for (final profile in profiles) {
       final matrix = builder.build(profile);
-      expect(matrix.allOptions.length, 18);
+      expect(matrix.allOptions.length, 24);
       for (final option in matrix.allOptions) {
         expect(option.reason.trim(), isNotEmpty);
         if (!option.enabled) {

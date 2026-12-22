@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:open_mux/domain/services/url_validator.dart';
+import 'package:open_mux/features/media/domain/services/url_validator.dart';
 
 void main() {
   const validator = UrlValidator();
