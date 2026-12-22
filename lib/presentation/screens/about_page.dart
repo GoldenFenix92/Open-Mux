@@ -1,0 +1,175 @@
+import 'package:flutter/material.dart';
+
+import '../state/workspace_controller.dart';
+import '../widgets/responsible_use_notice.dart';
+import '../widgets/section_card.dart';
+
+/// Pantalla informativa: uso responsable, licencia, backend y arquitectura.
+class AboutPage extends StatelessWidget {
+  const AboutPage({super.key, required this.controller});
+
+  final WorkspaceController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final padding = constraints.maxWidth < 600 ? 16.0 : 24.0;
+
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(padding),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 960),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    'Acerca de Open Mux',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Herramienta y sitio web open source para inspeccionar, descargar y convertir contenido multimedia, '
+                    'con análisis de hardware y alertas de rendimiento en Web.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const ResponsibleUseNotice(),
+                  const SizedBox(height: 16),
+                  SectionCard(
+                    title: 'Licencia MIT',
+                    leadingIcon: Icons.gavel_rounded,
+                    child: Text(
+                      'Open Mux se distribuye bajo la licencia MIT. Puedes usar, copiar, modificar y redistribuir '
+                      'el código, incluyendo uso comercial, siempre que se conserve el aviso de copyright y de licencia. '
+                      'El software se entrega «tal cual», sin garantías. Consulta el archivo LICENSE del repositorio.',
+                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SectionCard(
+                    title: 'Backend de procesamiento',
+                    leadingIcon: Icons.hub_outlined,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Backend activo: ${controller.backendName}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          controller.isDemoBackend
+                              ? 'Ahora mismo se usa el simulador local (modo demostración): la interfaz, la matriz de calidades, '
+                                    'las alertas Web y el ciclo de vida de tareas son funcionales, pero no se descarga ni transcodifica '
+                                    'contenido real. Para procesar contenido real, compila con la URL de un worker externo:'
+                              : 'El backend activo es un worker externo. El cliente envía la URL y la configuración de salida; '
+                                    'el worker realiza la extracción, descarga y transcodificación, y notifica el progreso.',
+                          style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: SelectableText(
+                            'flutter run -d chrome --dart-define=OPEN_MUX_WORKER_URL=https://tu-worker.example',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontFamily: 'monospace',
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'En Web el navegador no puede ejecutar binarios nativos (FFmpeg/yt-dlp) ni eludir CORS; '
+                          'por eso el procesamiento real se delega en un worker. En escritorio y móvil se pueden añadir '
+                          'adaptadores nativos que implementen el mismo contrato de dominio.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SectionCard(
+                    title: 'Open source y privacidad',
+                    leadingIcon: Icons.verified_user_outlined,
+                    child: Text(
+                      'Sin anuncios, sin rastreadores, sin analítica invasiva y sin funcionalidades de monetización. '
+                      'La aplicación no incluye marcas comerciales ni logos de terceros. Toda la lógica de dominio '
+                      'y la interfaz viven en este repositorio bajo licencia MIT.',
+                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SectionCard(
+                    title: 'Arquitectura modular',
+                    leadingIcon: Icons.account_tree_outlined,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        for (final item in const <String>[
+                          'Dominio: entidades, contratos de backend, validador de URLs, política de capacidad y constructor de la matriz de calidades.',
+                          'Infraestructura: adaptadores de hardware para Web (package:web) e IO (dart:io + system_info2), backend demo y worker HTTP.',
+                          'Presentación: controlador de estado (ChangeNotifier), interfaz responsive/adaptive, alerta Web y panel de tareas.',
+                          'La selección de adaptadores por plataforma usa importaciones condicionales (dart.library.io / dart.library.js_interop) y kIsWeb.',
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Icon(Icons.circle, size: 5, color: scheme.onSurfaceVariant),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    item,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Documentación detallada: README.md, docs/ARCHITECTURE.md, docs/WORKER_PROTOCOL.md y docs/TESTING.md.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
