@@ -15,10 +15,15 @@ import 'local_media_engine_factory.dart';
 /// Construye la cadena de motores según los ajustes del usuario.
 ///
 /// Orden típico:
-/// - `auto` en escritorio: local → worker (si hay URL) → Cobalt (si hay URL) → demo.
-/// - `auto` en Web/móvil: worker → Cobalt → demo.
+/// - `auto` en escritorio: local → worker (si hay URL) → Cobalt (si hay URL).
+/// - `auto` en Web/móvil: worker → Cobalt.
 /// - Un modo explícito usa ese motor y, si el fallback está activo, añade los
-///   demás motores configurados y la demo como último recurso.
+///   demás motores reales configurados.
+///
+/// La demo solo se usa cuando no hay ningún motor real disponible (por ejemplo
+/// Web sin worker/Cobalt o el modo demo explícito). Nunca se usa como fallback
+/// de una tarea real: fingir una descarga completada sin archivo confunde al
+/// usuario y oculta el error real del motor.
 class EngineCoordinator {
   EngineCoordinator({
     required AppConfig config,
@@ -96,7 +101,6 @@ class EngineCoordinator {
       if (!_isWeb) add(local());
       add(worker());
       add(cobalt());
-      add(_demoFactory());
     } else {
       switch (mode) {
         case MediaEngineMode.demo:
@@ -110,16 +114,16 @@ class EngineCoordinator {
         case MediaEngineMode.auto:
           break;
       }
-      if (settings.fallbackEnabled) {
+      if (settings.fallbackEnabled && mode != MediaEngineMode.demo) {
         if (mode != MediaEngineMode.worker) add(worker());
         if (mode != MediaEngineMode.cobalt) add(cobalt());
         if (mode != MediaEngineMode.local && !_isWeb) add(local());
-        if (mode != MediaEngineMode.demo) add(_demoFactory());
       }
-      if (chain.isEmpty) {
-        // Modo explícito sin URL válida: se avisa usando la demo como respaldo.
-        add(_demoFactory());
-      }
+    }
+    if (chain.isEmpty) {
+      // Sin ningún motor real disponible (Web sin URLs o modo explícito sin
+      // URL válida): se usa la demo como respaldo visible y marcado como demo.
+      add(_demoFactory());
     }
 
     if (chain.length == 1) return chain.first;

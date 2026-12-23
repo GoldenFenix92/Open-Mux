@@ -200,9 +200,19 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
         message: 'Resolviendo formato con yt-dlp…',
       ));
 
-      final fileName = request.export.fileNameFor(request.title);
-      final outputPath = await _downloadGateway.resolveOutputPath(fileName);
-      if (outputPath == null) {
+      final fileName = request.resolvedFileName;
+      String? outputPath = request.outputPath?.trim();
+      if (outputPath == null || outputPath.isEmpty) {
+        outputPath = await _downloadGateway.resolveOutputPath(fileName);
+      } else {
+        // Si el usuario eligió una carpeta nueva, se crea antes de que FFmpeg
+        // intente escribir el archivo final.
+        final parent = Directory(p.dirname(outputPath));
+        if (!await parent.exists()) {
+          await parent.create(recursive: true);
+        }
+      }
+      if (outputPath == null || outputPath.isEmpty) {
         emit(const ProcessingFailed(
           message:
               'No se pudo resolver la carpeta de descargas para el archivo de salida.',
@@ -257,7 +267,11 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
   }
 
   /// Descarga la fuente y emite progreso estructurado 0.04–0.55.
-  /// Devuelve `true` si el archivo se descargó correctamente.
+  ///
+  /// YouTube y otros extractores pueden devolver errores transitorios (por
+  /// ejemplo `HTTP Error 403: Forbidden` sobre una URL firmada caducada). En
+  /// ese caso se reintenta la invocación completa de yt-dlp para obtener URLs
+  /// nuevas antes de dar la tarea por fallida.
   Future<bool> _downloadSource(
     ProcessingRequest request,
     Directory tempDir,
@@ -288,73 +302,135 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
     }
     args.add(request.sourceUrl);
 
-    final session = _processRunner.start(ytDlpExecutable, args);
-    _sessions[taskId] = session;
-    final errorLines = <String>[];
-    var lastReportedPercent = -1.0;
-
-    await for (final line in session.lines) {
+    const maxAttempts = 3;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
       if (_cancelledTasks.contains(taskId)) {
-        await session.kill();
-        break;
+        emit(const ProcessingCancelled('Cancelada por el usuario.'));
+        return false;
       }
-      final text = line.line.trim();
-      if (text.isEmpty) continue;
-      if (text.contains('OPENMUX_PROGRESS')) {
-        final payload = text.substring(text.indexOf('OPENMUX_PROGRESS') + 'OPENMUX_PROGRESS'.length).trim();
-        final parts = payload.split('|');
-        final percentMatch = RegExp(
-          r'([\d.]+)',
-        ).firstMatch(parts.isNotEmpty ? parts[0] : '');
-        final parsedPercent = percentMatch == null
-            ? null
-            : double.tryParse(percentMatch.group(1)!);
-        final double? percent = parsedPercent
-            ?.clamp(0.0, 100.0)
-            .toDouble();
-        if (percent != null &&
-            ((percent - lastReportedPercent).abs() >= 0.4 || percent == 100)) {
-          lastReportedPercent = percent;
-          final speed = parts.length > 1 ? parts[1].trim() : '';
-          final eta = parts.length > 2 ? parts[2].trim() : '';
-          final details = <String>[
-            if (speed.isNotEmpty && speed != 'N/A') speed,
-            if (eta.isNotEmpty && eta != 'N/A') 'ETA $eta',
-          ].join(' · ');
-          emit(ProcessingProgress(
-            status: ProcessingTaskStatus.processing,
-            progress: (0.04 + (percent / 100) * 0.51).clamp(0.04, 0.55),
-            message:
-                'Descargando fuente con yt-dlp… ${percent.toStringAsFixed(1)}%${details.isEmpty ? '' : ' · $details'}',
-          ));
-        }
-      } else if (line.isError) {
-        errorLines.add(text);
-        if (errorLines.length > 6) errorLines.removeAt(0);
+      if (attempt > 1) {
+        emit(ProcessingProgress(
+          status: ProcessingTaskStatus.processing,
+          progress: 0.04,
+          message:
+              'Reintentando descarga con yt-dlp (intento $attempt/$maxAttempts)…',
+        ));
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await _clearPartialSource(tempDir);
       }
-    }
 
-    final exitCode = await session.exitCode;
-    if (_cancelledTasks.contains(taskId)) {
-      emit(const ProcessingCancelled('Cancelada por el usuario.'));
-      return false;
-    }
-    if (exitCode != 0) {
+      final session = _processRunner.start(ytDlpExecutable, args);
+      _sessions[taskId] = session;
+      final errorLines = <String>[];
+      var lastReportedPercent = -1.0;
+
+      await for (final line in session.lines) {
+        if (_cancelledTasks.contains(taskId)) {
+          await session.kill();
+          break;
+        }
+        final text = line.line.trim();
+        if (text.isEmpty) continue;
+        if (text.contains('OPENMUX_PROGRESS')) {
+          final payload = text.substring(text.indexOf('OPENMUX_PROGRESS') + 'OPENMUX_PROGRESS'.length).trim();
+          final parts = payload.split('|');
+          final percentMatch = RegExp(
+            r'([\d.]+)',
+          ).firstMatch(parts.isNotEmpty ? parts[0] : '');
+          final parsedPercent = percentMatch == null
+              ? null
+              : double.tryParse(percentMatch.group(1)!);
+          final double? percent = parsedPercent
+              ?.clamp(0.0, 100.0)
+              .toDouble();
+          if (percent != null &&
+              ((percent - lastReportedPercent).abs() >= 0.4 || percent == 100)) {
+            lastReportedPercent = percent;
+            final speed = parts.length > 1 ? parts[1].trim() : '';
+            final eta = parts.length > 2 ? parts[2].trim() : '';
+            final details = <String>[
+              if (speed.isNotEmpty && speed != 'N/A') speed,
+              if (eta.isNotEmpty && eta != 'N/A') 'ETA $eta',
+            ].join(' · ');
+            emit(ProcessingProgress(
+              status: ProcessingTaskStatus.processing,
+              progress: (0.04 + (percent / 100) * 0.51).clamp(0.04, 0.55),
+              message:
+                  'Descargando fuente con yt-dlp… ${percent.toStringAsFixed(1)}%${details.isEmpty ? '' : ' · $details'}',
+            ));
+          }
+        } else if (line.isError) {
+          errorLines.add(text);
+          if (errorLines.length > 6) errorLines.removeAt(0);
+        }
+      }
+
+      final exitCode = await session.exitCode;
+      if (_cancelledTasks.contains(taskId)) {
+        emit(const ProcessingCancelled('Cancelada por el usuario.'));
+        return false;
+      }
+      if (exitCode == 0) {
+        emit(ProcessingProgress(
+          status: ProcessingTaskStatus.processing,
+          progress: 0.55,
+          message: 'Descarga completada; preparando transcodificación…',
+        ));
+        return true;
+      }
+
+      final errorText = errorLines.join('\n');
       final detail = errorLines.isEmpty
           ? 'código de salida $exitCode'
           : errorLines.last;
-      emit(ProcessingFailed(
-        message: 'yt-dlp no pudo descargar el contenido: $detail',
-        code: 'ytdlp_exit_$exitCode',
-      ));
-      return false;
+      if (exitCode == 127) {
+        emit(ProcessingFailed(
+          message:
+              'No se encontró yt-dlp en el PATH. Instálalo desde Ajustes > Dependencias.',
+          code: 'ytdlp_exit_$exitCode',
+        ));
+        return false;
+      }
+      final canRetry = attempt < maxAttempts &&
+          _isTransientYtDlpFailure(exitCode, errorText);
+      if (!canRetry) {
+        emit(ProcessingFailed(
+          message: 'yt-dlp no pudo descargar el contenido: $detail',
+          code: 'ytdlp_exit_$exitCode',
+        ));
+        return false;
+      }
     }
-    emit(ProcessingProgress(
-      status: ProcessingTaskStatus.processing,
-      progress: 0.55,
-      message: 'Descarga completada; preparando transcodificación…',
-    ));
-    return true;
+    return false;
+  }
+
+  Future<void> _clearPartialSource(Directory tempDir) async {
+    try {
+      await for (final entity in tempDir.list()) {
+        if (entity is! File) continue;
+        final name = p.basename(entity.path);
+        if (name.startsWith('source.')) {
+          await entity.delete();
+        }
+      }
+    } catch (_) {
+      // Si algún archivo temporal no se puede borrar, yt-dlp lo sobrescribe.
+    }
+  }
+
+  static bool _isTransientYtDlpFailure(int exitCode, String errorText) {
+    if (exitCode == 127) return false;
+    final text = errorText.toLowerCase();
+    return text.contains('http error 403') ||
+        text.contains('http error 429') ||
+        RegExp(r'http error 5\d\d').hasMatch(text) ||
+        text.contains('unable to download video data') ||
+        text.contains('timed out') ||
+        text.contains('timeout') ||
+        text.contains('temporary failure') ||
+        text.contains('connection') ||
+        text.contains('reset by peer') ||
+        text.contains('incompleteread');
   }
 
   /// Transcodifica con FFmpeg y emite progreso real 0.56–0.99.
@@ -558,6 +634,9 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
   }
 
   String _ytDlpError(ProcessRunResult result) {
+    if (result.exitCode == 127) {
+      return 'No se encontró yt-dlp en el PATH. Instálalo desde Ajustes > Dependencias.';
+    }
     final stderrLines = result.stderr
         .split(RegExp(r'\r?\n'))
         .map((line) => line.trim())
@@ -565,9 +644,6 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
         .toList();
     if (stderrLines.isNotEmpty) {
       return 'yt-dlp falló: ${stderrLines.last}';
-    }
-    if (result.exitCode == 127) {
-      return 'No se encontró yt-dlp en el PATH. Instálalo desde Ajustes > Dependencias.';
     }
     return 'yt-dlp falló con código ${result.exitCode}.';
   }

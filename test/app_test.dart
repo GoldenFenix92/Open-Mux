@@ -235,6 +235,11 @@ void main() {
     await tester.tap(start);
     await tester.pumpAndSettle();
 
+    // Antes de descargar se pide confirmar nombre/ubicación.
+    expect(find.byKey(const ValueKey('download-filename-field')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('download-confirm-button')));
+    await tester.pumpAndSettle();
+
     expect(backend.requests, hasLength(1));
     final video = backend.requests.single.export as VideoExportConfiguration;
     expect(video.resolution.id, '1080p');
@@ -349,6 +354,11 @@ void main() {
     await tester.ensureVisible(start);
     await tester.pumpAndSettle();
     await tester.tap(start);
+    await tester.pumpAndSettle();
+
+    // Antes de descargar se pide confirmar el nombre del archivo.
+    expect(find.byKey(const ValueKey('download-filename-field')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('download-confirm-button')));
     await tester.pumpAndSettle();
 
     expect(backend.requests, hasLength(1));

@@ -20,7 +20,23 @@ class UnsupportedDownloadGateway implements DownloadGateway {
   }
 
   @override
+  Future<DownloadResult> downloadFromUrl(
+    DownloadFromUrlRequest request,
+  ) async {
+    return DownloadResult(
+      success: false,
+      message: 'Este entorno no permite descargar archivos.',
+    );
+  }
+
+  @override
   Future<String?> resolveOutputPath(String fileName) async => null;
+
+  @override
+  List<String> suggestedFolders() => const <String>[];
+
+  @override
+  Future<bool> openContainingFolder(String path) async => false;
 }
 
 DownloadGateway createDownloadGateway() => const UnsupportedDownloadGateway();

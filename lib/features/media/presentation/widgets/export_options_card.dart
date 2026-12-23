@@ -175,18 +175,18 @@ class ExportOptionsCard extends StatelessWidget {
             FilledButton.icon(
               key: const ValueKey('start-task-button'),
               onPressed: controller.canStartProcessing
-                  ? () {
-                      final started = controller.startProcessing();
-                      if (started) {
-                        final message = controller.isDemoBackend
-                            ? 'Tarea de demostración añadida a la cola.'
-                            : 'Tarea añadida a la cola del motor.';
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            SnackBar(content: Text(message)),
-                          );
-                      }
+                  ? () async {
+                      final started = await controller
+                          .startProcessingWithDialog(context);
+                      if (!started || !context.mounted) return;
+                      final message = controller.isDemoBackend
+                          ? 'Tarea de demostración añadida a la cola.'
+                          : 'Tarea añadida a la cola del motor.';
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(content: Text(message)),
+                        );
                     }
                   : null,
               icon: const Icon(Icons.play_arrow_rounded),

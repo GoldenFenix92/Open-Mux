@@ -1,16 +1,20 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
 
 import '../../../../core/errors/error_utils.dart';
 import '../../../../platform/clipboard/clipboard_gateway.dart';
 import '../../../../platform/downloads/download_gateway.dart';
+import '../../../../platform/downloads/download_gateway_base.dart';
 import '../../../../platform/downloads/download_gateway_stub.dart';
 import '../../../../platform/notifications/notification_gateway.dart';
 import '../../../../platform/share/share_gateway.dart';
 import '../../../../platform/share/share_intent_gateway.dart';
+import '../widgets/download_confirmation_dialog.dart';
 import '../../../hardware/domain/entities/hardware_profile.dart';
 import '../../../hardware/domain/services/hardware_capability_service.dart';
 import '../../../media/domain/entities/export_config.dart';
@@ -269,7 +273,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   final ShareGateway _shareGateway;
   final NotificationGateway _notificationGateway;
   final ShareIntentGateway _shareIntentGateway;
-  http.Client? _httpClient;
+  final http.Client? _httpClient;
   final bool _ownsHttpClient;
   final QualityMatrixBuilder _matrixBuilder;
   final UrlValidator _urlValidator;
@@ -314,6 +318,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   bool get warningAcknowledged => state.warningAcknowledged;
   String? get actionError => state.actionError;
   String? get actionMessage => state.actionMessage;
+  DownloadGateway get downloadGateway => _downloadGateway;
 
   EvaluatedQualityOption? get selectedContainer =>
       state.qualityMatrix?.containerById(state.containerId);
@@ -1102,7 +1107,10 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   }
 
   /// Valida todo y crea una tarea. Devuelve `false` si falta confirmación o datos.
-  bool startProcessing() {
+  ///
+  /// [outputPath] y [outputFileName] permiten respetar la ubicación y el
+  /// nombre elegidos por el usuario antes de descargar.
+  bool startProcessing({String? outputPath, String? outputFileName}) {
     final blockedReason = startBlockedReason;
     if (blockedReason != null) {
       _emit(state.copyWith(actionError: blockedReason));
@@ -1137,6 +1145,8 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       durationSeconds: metadata.duration == null
           ? null
           : metadata.duration!.inMilliseconds / 1000,
+      outputPath: outputPath,
+      outputFileName: outputFileName,
     );
 
     _emit(
@@ -1150,6 +1160,50 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     _persistTasks();
     _pumpQueue();
     return true;
+  }
+
+  /// Pregunta ubicación y nombre del archivo antes de iniciar la descarga.
+  ///
+  /// Devuelve `true` si la tarea se añadió a la cola. En modo demo no se
+  /// pregunta nada porque no se genera un archivo real.
+  Future<bool> startProcessingWithDialog(BuildContext context) async {
+    final blockedReason = startBlockedReason;
+    if (blockedReason != null) {
+      _emit(state.copyWith(actionError: blockedReason));
+      return false;
+    }
+    if (isDemoBackend) return startProcessing();
+    final metadata = state.metadata;
+    final export = _buildExport();
+    if (metadata == null || export == null) {
+      _emit(
+        state.copyWith(
+          actionError: 'La configuración de salida seleccionada no es válida.',
+        ),
+      );
+      return false;
+    }
+    final suggestedName = export.fileNameFor(metadata.title);
+    final result = await showDialog<DownloadConfirmationResult>(
+      context: context,
+      builder: (_) => DownloadConfirmationDialog(
+        controller: this,
+        fileName: suggestedName,
+        title: 'Guardar archivo',
+        description:
+            'Elige dónde guardar la descarga y con qué nombre antes de iniciar la tarea.',
+        confirmLabel: 'Iniciar tarea',
+      ),
+    );
+    if (result == null || _disposed || !mounted) return false;
+    final folder = result.saveLocation?.trim();
+    final outputPath = (folder == null || folder.isEmpty)
+        ? null
+        : p.join(folder, result.fileName);
+    return startProcessing(
+      outputPath: outputPath,
+      outputFileName: result.fileName,
+    );
   }
 
   /// Crea una tarea por cada enlace del lote actual con la configuración elegida.
@@ -1248,6 +1302,8 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       title: task.title,
       export: task.export,
       durationSeconds: task.durationSeconds,
+      outputPath: task.outputPath,
+      outputFileName: task.outputFileName,
     );
 
     final subscription = engine.process(request).listen(
@@ -1387,6 +1443,8 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       isDemo: _engine.isDemo,
       engineName: _engine.name,
       durationSeconds: task.durationSeconds,
+      outputPath: task.outputPath,
+      outputFileName: task.outputFileName,
     );
     _replaceTask(next);
     _emit(state.copyWith(actionError: null, actionMessage: 'Tarea reencolada.'));
@@ -1493,7 +1551,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     }
   }
 
-  Future<void> downloadTaskOutput(String taskId) async {
+  Future<void> downloadTaskOutput(String taskId, BuildContext context) async {
     final task = _taskById(taskId);
     final location = task?.outputLocation;
     if (task == null || location == null || location.isEmpty) return;
@@ -1514,41 +1572,88 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       );
       return;
     }
+    final mimeType = _mimeTypeFor(task.export);
+    final fileName = task.export.fileNameFor(task.title);
+    if (!mounted || !context.mounted) return;
+    final confirmation = await showDialog<DownloadConfirmationResult>(
+      context: context,
+      builder: (_) => DownloadConfirmationDialog(
+        controller: this,
+        fileName: fileName,
+        confirmLabel: 'Descargar',
+      ),
+    );
+    if (confirmation == null || _disposed || !mounted) return;
     try {
-      final client = _httpClient ??= http.Client();
-      final response = await client
-          .get(Uri.parse(location))
-          .timeout(const Duration(minutes: 2));
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        if (!_disposed && mounted) {
-          _emit(
-            state.copyWith(
-              actionError:
-                  'No se pudo descargar el resultado (HTTP ${response.statusCode}).',
-            ),
-          );
-        }
-        return;
-      }
-      final result = await _downloadGateway.saveBytes(
-        fileName: task.export.fileNameFor(task.title),
-        bytes: response.bodyBytes,
-        mimeType: _mimeTypeFor(task.export),
+      final result = await _downloadGateway.downloadFromUrl(
+        DownloadFromUrlRequest(
+          url: Uri.parse(location),
+          fileName: confirmation.fileName,
+          saveLocation: confirmation.saveLocation,
+          mimeType: mimeType,
+        ),
       );
       if (_disposed || !mounted) return;
       if (result.success) {
-        _emit(state.copyWith(actionMessage: result.message));
+        _emit(state.copyWith(actionMessage: result.message, actionError: null));
+        if (result.location != null) {
+          _notifyDownloadComplete(task.id, result.location!);
+        }
       } else {
-        _emit(state.copyWith(actionError: result.message));
+        _emit(state.copyWith(actionError: result.message, actionMessage: null));
       }
     } catch (error) {
       if (_disposed || !mounted) return;
       _emit(
         state.copyWith(
-          actionError: 'No se pudo descargar el resultado: ${describeError(error)}',
+          actionError:
+              'No se pudo descargar el resultado: ${describeError(error)}',
         ),
       );
     }
+  }
+
+  /// Abre la carpeta que contiene el archivo de salida de [taskId].
+  Future<void> openTaskLocation(String taskId) async {
+    final task = _taskById(taskId);
+    final location = task?.outputLocation;
+    if (task == null || location == null || location.isEmpty) return;
+    if (task.isDemo) {
+      _emit(
+        state.copyWith(
+          actionMessage:
+              'Modo demostración: no hay un archivo real que abrir.',
+        ),
+      );
+      return;
+    }
+    final opened = await _downloadGateway.openContainingFolder(location);
+    if (!_disposed && mounted) {
+      if (opened) {
+        _emit(state.copyWith(actionMessage: 'Abriendo ubicación: $location'));
+      } else {
+        _emit(
+          state.copyWith(
+            actionError: 'No se pudo abrir la carpeta: $location',
+          ),
+        );
+      }
+    }
+  }
+
+  /// Actualiza la tarea con la ruta local descargada para que "Abrir
+  /// ubicación" apunte al archivo real.
+  void _notifyDownloadComplete(String taskId, String location) {
+    if (_disposed || !mounted) return;
+    final index = state.tasks.indexWhere((task) => task.id == taskId);
+    if (index == -1) return;
+    final updated = state.tasks[index].copyWith(
+      statusMessage: 'Descargado en: $location',
+      outputLocation: location,
+      updatedAt: DateTime.now(),
+    );
+    _replaceTask(updated, index: index);
+    _persistTasks();
   }
 
   void clearActionFeedback() {
@@ -1613,6 +1718,8 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
           isDemo: task.isDemo,
           engineName: task.engineName,
           durationSeconds: task.durationSeconds,
+          outputPath: task.outputPath,
+          outputFileName: task.outputFileName,
         );
       }).toList(growable: false);
       _emit(

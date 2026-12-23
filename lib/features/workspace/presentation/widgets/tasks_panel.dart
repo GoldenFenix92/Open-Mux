@@ -324,7 +324,8 @@ class _TaskCard extends StatelessWidget {
                     children: <Widget>[
                       OutlinedButton.icon(
                         key: ValueKey<String>('download-task-${task.id}'),
-                        onPressed: () => controller.downloadTaskOutput(task.id),
+                        onPressed: () =>
+                            controller.downloadTaskOutput(task.id, context),
                         icon: const Icon(Icons.download_rounded, size: 17),
                         label: const Text('Descargar'),
                       ),
@@ -340,6 +341,13 @@ class _TaskCard extends StatelessWidget {
                         icon: const Icon(Icons.share_rounded, size: 17),
                         label: const Text('Compartir'),
                       ),
+                      if (hasOutput && !task.isDemo)
+                        OutlinedButton.icon(
+                          key: ValueKey<String>('open-location-${task.id}'),
+                          onPressed: () => controller.openTaskLocation(task.id),
+                          icon: const Icon(Icons.folder_open_rounded, size: 17),
+                          label: const Text('Abrir ubicación'),
+                        ),
                     ],
                   ),
                 ],

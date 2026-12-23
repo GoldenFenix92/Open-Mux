@@ -8,6 +8,8 @@ class ProcessingRequest {
     required this.title,
     required this.export,
     this.durationSeconds,
+    this.outputPath,
+    this.outputFileName,
   });
 
   final String taskId;
@@ -19,12 +21,25 @@ class ProcessingRequest {
   /// calcular el progreso de FFmpeg.
   final double? durationSeconds;
 
+  /// Ruta absoluta elegida por el usuario para el archivo final. Solo la usa
+  /// el motor local; los motores remotos reciben [outputFileName].
+  final String? outputPath;
+
+  /// Nombre de archivo elegido por el usuario; si es `null` se deriva del
+  /// título y de la configuración de exportación.
+  final String? outputFileName;
+
+  String get resolvedFileName =>
+      (outputFileName != null && outputFileName!.trim().isNotEmpty)
+      ? outputFileName!.trim()
+      : export.fileNameFor(title);
+
   Map<String, Object?> toJson() => <String, Object?>{
     'task_id': taskId,
     'url': sourceUrl,
     'title': title,
     'duration_seconds': durationSeconds,
     'export': export.toJson(),
-    'output_filename': export.fileNameFor(title),
+    'output_filename': resolvedFileName,
   };
 }

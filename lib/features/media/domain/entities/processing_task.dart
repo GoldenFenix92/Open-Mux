@@ -77,6 +77,8 @@ class ProcessingTask {
     this.isDemo = false,
     this.engineName,
     this.durationSeconds,
+    this.outputPath,
+    this.outputFileName,
   });
 
   final String id;
@@ -95,6 +97,12 @@ class ProcessingTask {
   final bool isDemo;
   final String? engineName;
   final double? durationSeconds;
+
+  /// Ruta absoluta elegida por el usuario (motor local).
+  final String? outputPath;
+
+  /// Nombre de archivo elegido por el usuario.
+  final String? outputFileName;
 
   int get progressPercent => (progress.clamp(0.0, 1.0) * 100).round();
 
@@ -125,6 +133,8 @@ class ProcessingTask {
       isDemo: isDemo ?? this.isDemo,
       engineName: engineName ?? this.engineName,
       durationSeconds: durationSeconds,
+      outputPath: outputPath,
+      outputFileName: outputFileName,
     );
   }
 
@@ -143,6 +153,8 @@ class ProcessingTask {
     'is_demo': isDemo,
     'engine_name': engineName,
     'duration_seconds': durationSeconds,
+    'output_path': outputPath,
+    'output_file_name': outputFileName,
   };
 
   factory ProcessingTask.fromJson(Map<String, dynamic> json) {
@@ -174,6 +186,8 @@ class ProcessingTask {
       isDemo: json['is_demo'] == true,
       engineName: json['engine_name'] as String?,
       durationSeconds: (json['duration_seconds'] as num?)?.toDouble(),
+      outputPath: json['output_path'] as String?,
+      outputFileName: json['output_file_name'] as String?,
     );
   }
 }
