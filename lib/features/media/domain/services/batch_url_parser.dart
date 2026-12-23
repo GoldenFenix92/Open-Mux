@@ -74,11 +74,15 @@ class BatchUrlParser {
 
   /// Normaliza esquema/host y elimina el fragmento.
   static Uri normalizeUri(Uri uri) {
-    return uri.replace(
+    final normalized = Uri(
       scheme: uri.scheme.toLowerCase(),
+      userInfo: uri.userInfo,
       host: uri.host.toLowerCase(),
-      fragment: '',
+      port: uri.hasPort ? uri.port : null,
+      path: uri.path,
+      query: uri.hasQuery ? uri.query : null,
     );
+    return normalized;
   }
 
   /// Clave de deduplicación: host/esquema en minúsculas, sin fragmento y sin

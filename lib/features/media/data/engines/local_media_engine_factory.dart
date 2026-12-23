@@ -8,7 +8,9 @@ import 'local_media_engine_adapter_stub.dart'
 MediaEngineAdapter createLocalMediaEngine({
   required ProcessRunner processRunner,
   required DownloadGateway downloadGateway,
+  Future<String> Function(String executable)? executableResolver,
 }) => implementation.createLocalMediaEngine(
   processRunner: processRunner,
   downloadGateway: downloadGateway,
+  executableResolver: executableResolver,
 );

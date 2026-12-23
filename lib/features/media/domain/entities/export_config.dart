@@ -1,3 +1,4 @@
+import './media_orientation.dart';
 import './output_catalog.dart';
 import './quality_option.dart';
 
@@ -69,11 +70,15 @@ sealed class ExportConfiguration {
       (option) => option.fps == fps,
       orElse: () => OutputCatalog.frameRates.first,
     );
+    final orientation = OutputOrientationX.fromId(json['orientation'] as String?);
     return VideoExportConfiguration(
       container: container,
       codec: codec,
       resolution: resolution,
       frameRate: frameRate,
+      orientation: orientation,
+      sourceWidth: (json['source_width'] as num?)?.round(),
+      sourceHeight: (json['source_height'] as num?)?.round(),
     );
   }
 
@@ -109,6 +114,9 @@ final class VideoExportConfiguration extends ExportConfiguration {
     required this.codec,
     required this.resolution,
     required this.frameRate,
+    this.orientation = OutputOrientation.original,
+    this.sourceWidth,
+    this.sourceHeight,
   });
 
   final VideoContainer container;
@@ -116,12 +124,41 @@ final class VideoExportConfiguration extends ExportConfiguration {
   final QualityOption resolution;
   final QualityOption frameRate;
 
+  /// Orientación de salida pedida (por defecto conserva la original).
+  final OutputOrientation orientation;
+
+  /// Dimensiones del video de origen detectadas al inspeccionar.
+  final int? sourceWidth;
+  final int? sourceHeight;
+
+  DetectedOrientation get detectedOrientation =>
+      detectMediaOrientation(sourceWidth, sourceHeight);
+
+  /// `true` si el renderizado aplicará relleno (pad) para cambiar la
+  /// proporción del lienzo.
+  bool get appliesPadding {
+    if (!orientation.isForced) return false;
+    final target = orientation.forcedDetected;
+    if (target == null) return false;
+    if (sourceWidth == null || sourceHeight == null) return true;
+    return detectedOrientation != target;
+  }
+
+  /// Explica la transformación de orientación aplicada al renderizar.
+  String get orientationEffect =>
+      orientation.effectFor(detectedOrientation);
+
   @override
   ExportKind get kind => ExportKind.video;
 
   @override
-  String get summary =>
-      'Video ${container.displayName} · ${codec.displayName} · ${resolution.label} · ${frameRate.fps} fps';
+  String get summary {
+    final base =
+        'Video ${container.displayName} · ${codec.displayName} · ${resolution.label} · ${frameRate.fps} fps';
+    if (!orientation.isForced) return base;
+    final transform = appliesPadding ? 'relleno (pad)' : 'sin relleno';
+    return '$base · ${orientation.label} · $transform';
+  }
 
   @override
   String fileNameFor(String title) {
@@ -139,6 +176,9 @@ final class VideoExportConfiguration extends ExportConfiguration {
     'width': resolution.width,
     'height': resolution.height,
     'fps': frameRate.fps,
+    'orientation': orientation.id,
+    'source_width': sourceWidth,
+    'source_height': sourceHeight,
   };
 }
 

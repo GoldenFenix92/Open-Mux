@@ -8,6 +8,7 @@ import '../../../../platform/downloads/download_gateway.dart';
 import '../../../../platform/process/process_runner.dart';
 import '../../domain/entities/export_config.dart';
 import '../../domain/entities/media_metadata.dart';
+import '../../domain/entities/media_orientation.dart';
 import '../../domain/entities/processing_request.dart';
 import '../../domain/entities/processing_task.dart';
 import '../../domain/entities/quality_option.dart';
@@ -30,6 +31,7 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
     this.ytDlpExecutable = 'yt-dlp',
     this.ffmpegExecutable = 'ffmpeg',
     this.denoExecutable = 'deno',
+    this.executableResolver,
   }) : _processRunner = processRunner,
        _downloadGateway = downloadGateway;
 
@@ -38,6 +40,21 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
   final String ytDlpExecutable;
   final String ffmpegExecutable;
   final String denoExecutable;
+
+  /// Resuelve la ruta del binario instalado bajo demanda en la carpeta de la
+  /// app (si existe); si no, devuelve el nombre del binario del PATH.
+  final Future<String> Function(String executable)? executableResolver;
+
+  Future<String> _resolveExecutable(String fallback) async {
+    final resolver = executableResolver;
+    if (resolver == null) return fallback;
+    try {
+      final resolved = (await resolver(fallback)).trim();
+      return resolved.isEmpty ? fallback : resolved;
+    } catch (_) {
+      return fallback;
+    }
+  }
 
   final Set<String> _cancelledTasks = <String>{};
   final Map<String, ProcessSession> _sessions = <String, ProcessSession>{};
@@ -69,8 +86,9 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
         code: 'local_unavailable',
       );
     }
+    final executable = await _resolveExecutable(ytDlpExecutable);
     final result = await _processRunner.run(
-      ytDlpExecutable,
+      executable,
       <String>[
         '--dump-single-json',
         '--no-playlist',
@@ -153,6 +171,13 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
     final title = _asString(json['title']) ??
         _asString(json['fulltitle']) ??
         'Contenido sin título';
+    final topWidth = _asInt(json['width']);
+    final topHeight = _asInt(json['height']);
+    final topFps = _asDouble(json['fps'])?.round();
+    // yt-dlp reporta un formato por pista; los formatos solo-audio indican al
+    // menos una pista de audio disponible. Si no hay formatos, se deja en null
+    // y MediaMetadata asume que el contenido incluye audio.
+    final audioTracks = formats.where((format) => format.isAudioOnly).length;
     return MediaMetadata(
       title: title,
       author: _asString(json['uploader']) ??
@@ -165,6 +190,11 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
       thumbnailUrl: _asString(json['thumbnail']),
       platform: _asString(json['extractor_key']) ?? _asString(json['extractor']),
       availableFormats: List.unmodifiable(formats),
+      originalWidth: topWidth,
+      originalHeight: topHeight,
+      originalFps: topFps,
+      audioTrackCount: audioTracks > 0 ? audioTracks : null,
+      originalCodec: _asString(json['vcodec']),
     );
   }
 
@@ -303,6 +333,7 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
     args.add(request.sourceUrl);
 
     const maxAttempts = 3;
+    final ytDlpExecutablePath = await _resolveExecutable(ytDlpExecutable);
     for (var attempt = 1; attempt <= maxAttempts; attempt++) {
       if (_cancelledTasks.contains(taskId)) {
         emit(const ProcessingCancelled('Cancelada por el usuario.'));
@@ -319,7 +350,7 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
         await _clearPartialSource(tempDir);
       }
 
-      final session = _processRunner.start(ytDlpExecutable, args);
+      final session = _processRunner.start(ytDlpExecutablePath, args);
       _sessions[taskId] = session;
       final errorLines = <String>[];
       var lastReportedPercent = -1.0;
@@ -386,8 +417,8 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
       if (exitCode == 127) {
         emit(ProcessingFailed(
           message:
-              'No se encontró yt-dlp en el PATH. Instálalo desde Ajustes > Dependencias.',
-          code: 'ytdlp_exit_$exitCode',
+              'No se encontró yt-dlp. Descárgalo e instálalo bajo demanda en Open Mux o añádelo al PATH.',
+          code: 'ytdlp_missing',
         ));
         return false;
       }
@@ -461,10 +492,13 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
         '-map',
         '0:a:0?',
         '-vf',
-        'scale=-2:$height',
+        _videoFilter(export, height),
         '-r',
         '$fps',
       ]);
+      if (export.orientation.isForced) {
+        args.addAll(<String>['-metadata:s:v:0', 'rotate=0']);
+      }
       switch (export.codec) {
         case VideoCodec.h264:
           args.addAll(<String>[
@@ -540,7 +574,8 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
     ));
     final ProcessSession session;
     try {
-      session = _processRunner.start(ffmpegExecutable, args);
+      final executable = await _resolveExecutable(ffmpegExecutable);
+      session = _processRunner.start(executable, args);
     } on ProcessException catch (error) {
       emit(ProcessingFailed(
         message: 'No se pudo iniciar FFmpeg: ${error.message}',
@@ -616,6 +651,30 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
     return true;
   }
 
+  static String _videoFilter(VideoExportConfiguration export, int height) {
+    final target = export.orientation.forcedDetected;
+    if (target == null) {
+      return 'scale=-2:$height';
+    }
+    final int canvasWidth;
+    final int canvasHeight;
+    switch (target) {
+      case DetectedOrientation.landscape:
+        canvasWidth = _even((height * 16 / 9).round());
+        canvasHeight = _even(height);
+      case DetectedOrientation.portrait:
+        canvasWidth = _even(height);
+        canvasHeight = _even((height * 16 / 9).round());
+      case DetectedOrientation.square:
+        canvasWidth = _even(height);
+        canvasHeight = _even(height);
+    }
+    return 'scale=$canvasWidth:$canvasHeight:force_original_aspect_ratio=decrease,'
+        'pad=$canvasWidth:$canvasHeight:(ow-iw)/2:(oh-ih)/2:black';
+  }
+
+  static int _even(int value) => value.isEven ? value : value + 1;
+
   File? _findSourceFile(Directory tempDir) {
     File? selected;
     var selectedSize = -1;
@@ -635,7 +694,7 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
 
   String _ytDlpError(ProcessRunResult result) {
     if (result.exitCode == 127) {
-      return 'No se encontró yt-dlp en el PATH. Instálalo desde Ajustes > Dependencias.';
+      return 'No se encontró yt-dlp. Descárgalo e instálalo bajo demanda en Open Mux o añádelo al PATH.';
     }
     final stderrLines = result.stderr
         .split(RegExp(r'\r?\n'))
@@ -692,9 +751,11 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
 LocalMediaEngineAdapter createLocalMediaEngine({
   required ProcessRunner processRunner,
   required DownloadGateway downloadGateway,
+  Future<String> Function(String executable)? executableResolver,
 }) {
   return LocalMediaEngineAdapter(
     processRunner: processRunner,
     downloadGateway: downloadGateway,
+    executableResolver: executableResolver,
   );
 }

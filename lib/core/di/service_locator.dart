@@ -96,12 +96,16 @@ Future<AppDependencies> setupServiceLocator({
   final settingsRepository = SharedPreferencesSettingsRepository(prefs);
   final taskRepository = SharedPreferencesTaskRepository(prefs);
 
+  final resolvedIsMobile = !resolvedIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
   final coordinator = EngineCoordinator(
     config: resolvedConfig,
     processRunner: runner,
     downloadGateway: downloads,
     httpClient: httpClient,
     isWeb: resolvedIsWeb,
+    isMobile: resolvedIsMobile,
   );
 
   final defaults = coordinator.defaultSettings;
@@ -120,8 +124,10 @@ Future<AppDependencies> setupServiceLocator({
     shareGateway: share,
     notificationGateway: notifications,
     shareIntentGateway: shareIntent,
+    dependencyInstaller: coordinator.dependencyInstaller,
     httpClient: httpClient,
     isWeb: resolvedIsWeb,
+    isMobile: resolvedIsMobile,
   );
 
   final settingsController = SettingsController(

@@ -1,3 +1,5 @@
+import './media_orientation.dart';
+
 /// Formato individual que el backend reporta como disponible para un contenido.
 class MediaFormatOption {
   const MediaFormatOption({
@@ -64,6 +66,11 @@ class MediaMetadata {
     this.thumbnailUrl,
     this.platform,
     this.availableFormats = const <MediaFormatOption>[],
+    this.originalWidth,
+    this.originalHeight,
+    this.originalFps,
+    this.audioTrackCount,
+    this.originalCodec,
   });
 
   final String title;
@@ -73,6 +80,65 @@ class MediaMetadata {
   final String? thumbnailUrl;
   final String? platform;
   final List<MediaFormatOption> availableFormats;
+
+  /// Resolución/FPS declarados por el extractor para el video original.
+  final int? originalWidth;
+  final int? originalHeight;
+  final int? originalFps;
+
+  /// Número estimado de pistas de audio reportadas (si el motor lo expone).
+  final int? audioTrackCount;
+
+  /// Códec dominante del formato de video de mayor calidad, si se conoce.
+  final String? originalCodec;
+
+  int? get resolvedWidth =>
+      originalWidth ?? _largestVideoFormat()?.width;
+
+  int? get resolvedHeight =>
+      originalHeight ?? _largestVideoFormat()?.height;
+
+  int? get resolvedFps {
+    if (originalFps != null && originalFps! > 0) return originalFps;
+    int? best;
+    for (final format in availableFormats) {
+      if (format.isAudioOnly) continue;
+      final fps = format.fps;
+      if (fps != null && fps > 0 && (best == null || fps > best)) {
+        best = fps;
+      }
+    }
+    return best;
+  }
+
+  DetectedOrientation get detectedOrientation =>
+      detectMediaOrientation(resolvedWidth, resolvedHeight);
+
+  bool get hasVideo =>
+      availableFormats.isEmpty ||
+      availableFormats.any((format) => !format.isAudioOnly);
+
+  bool get hasAudio {
+    if (audioTrackCount != null) return audioTrackCount! > 0;
+    // Sin recuento explícito se asume que el contenido incluye audio.
+    return true;
+  }
+
+  MediaFormatOption? _largestVideoFormat() {
+    MediaFormatOption? best;
+    var bestArea = -1;
+    for (final format in availableFormats) {
+      if (format.isAudioOnly) continue;
+      final width = format.width ?? 0;
+      final height = format.height ?? 0;
+      final area = width * height;
+      if (area > bestArea && height > 0) {
+        best = format;
+        bestArea = area;
+      }
+    }
+    return best;
+  }
 
   factory MediaMetadata.fromJson(Map<String, dynamic> json) {
     final rawFormats = json['formats'];
@@ -106,6 +172,11 @@ class MediaMetadata {
       thumbnailUrl: _asString(json['thumbnail_url']),
       platform: _asString(json['platform']),
       availableFormats: List.unmodifiable(formats),
+      originalWidth: _asInt(json['original_width']),
+      originalHeight: _asInt(json['original_height']),
+      originalFps: _asInt(json['original_fps']),
+      audioTrackCount: _asInt(json['audio_track_count']),
+      originalCodec: _asString(json['original_codec']),
     );
   }
 
@@ -119,6 +190,11 @@ class MediaMetadata {
     'thumbnail_url': thumbnailUrl,
     'platform': platform,
     'formats': availableFormats.map((format) => format.toJson()).toList(),
+    'original_width': originalWidth,
+    'original_height': originalHeight,
+    'original_fps': originalFps,
+    'audio_track_count': audioTrackCount,
+    'original_codec': originalCodec,
   };
 }
 

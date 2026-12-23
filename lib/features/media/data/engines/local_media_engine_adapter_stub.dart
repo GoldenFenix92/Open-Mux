@@ -56,4 +56,5 @@ class UnavailableLocalMediaEngineAdapter implements MediaEngineAdapter {
 MediaEngineAdapter createLocalMediaEngine({
   required ProcessRunner processRunner,
   required DownloadGateway downloadGateway,
+  Future<String> Function(String executable)? executableResolver,
 }) => const UnavailableLocalMediaEngineAdapter();

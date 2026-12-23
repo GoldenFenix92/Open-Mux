@@ -146,7 +146,8 @@ void main() {
     expect(request.export, isA<VideoExportConfiguration>());
     final video = request.export as VideoExportConfiguration;
     expect(video.container, VideoContainer.mp4);
-    expect(video.resolution.id, '1080p');
+    // El preset inteligente limita la salida a la resolución del origen (720p).
+    expect(video.resolution.id, '720p');
     expect(video.frameRate.id, '30fps');
     expect(find.text('Analizando'), findsOneWidget);
 

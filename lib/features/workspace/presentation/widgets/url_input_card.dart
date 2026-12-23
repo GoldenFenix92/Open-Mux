@@ -50,6 +50,15 @@ class _UrlInputCardState extends State<UrlInputCard> {
     await widget.controller.useClipboardSuggestion();
   }
 
+  Future<void> _pasteLastClipboardLink() async {
+    final pasted = await widget.controller.pasteLastClipboardLink();
+    if (!mounted || pasted == null) return;
+    _textController.value = TextEditingValue(
+      text: pasted,
+      selection: TextSelection.collapsed(offset: pasted.length),
+    );
+  }
+
   void _addBatch() {
     final raw = _batchController.text;
     final result = widget.controller.addBatchFromText(raw);
@@ -99,13 +108,24 @@ class _UrlInputCardState extends State<UrlInputCard> {
                     decoration: InputDecoration(
                       hintText: 'https://ejemplo.org/contenido',
                       prefixIcon: const Icon(Icons.public_rounded),
-                      suffixIcon: value.text.isNotEmpty
+                      // Solo un campo realmente vacío ofrece pegar; cualquier
+                      // texto (incluidos espacios en blanco) ofrece limpiar.
+                      suffixIcon: value.text.isEmpty
                           ? IconButton(
+                              key: const ValueKey('paste-clipboard-button'),
+                              tooltip: 'Pegar último enlace del portapapeles',
+                              onPressed: _pasteLastClipboardLink,
+                              icon: const Icon(
+                                Icons.content_paste_go_rounded,
+                                size: 19,
+                              ),
+                            )
+                          : IconButton(
+                              key: const ValueKey('clear-url-button'),
                               tooltip: 'Limpiar enlace',
                               onPressed: _clear,
                               icon: const Icon(Icons.close_rounded, size: 19),
-                            )
-                          : null,
+                            ),
                     ),
                   );
                 },
@@ -343,15 +363,16 @@ class _ClipboardSuggestionBanner extends StatelessWidget {
                         foregroundColor: scheme.onTertiaryContainer,
                         visualDensity: VisualDensity.compact,
                       ),
-                      child: const Text('Usar enlace'),
+                      child: const Text('Colocar'),
                     ),
                     TextButton(
+                      key: const ValueKey('dismiss-clipboard-button'),
                       onPressed: onDismiss,
                       style: TextButton.styleFrom(
                         foregroundColor: scheme.onTertiaryContainer,
                         visualDensity: VisualDensity.compact,
                       ),
-                      child: const Text('Descartar'),
+                      child: const Text('Ignorar'),
                     ),
                   ],
                 ),

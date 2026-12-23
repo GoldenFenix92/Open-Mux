@@ -17,8 +17,10 @@ import '../../../../platform/share/share_intent_gateway.dart';
 import '../widgets/download_confirmation_dialog.dart';
 import '../../../hardware/domain/entities/hardware_profile.dart';
 import '../../../hardware/domain/services/hardware_capability_service.dart';
+import '../../../media/domain/entities/engine_strategy.dart';
 import '../../../media/domain/entities/export_config.dart';
 import '../../../media/domain/entities/media_metadata.dart';
+import '../../../media/domain/entities/media_orientation.dart';
 import '../../../media/domain/entities/output_catalog.dart';
 import '../../../media/domain/entities/output_quality_matrix.dart';
 import '../../../media/domain/entities/processing_request.dart';
@@ -29,8 +31,12 @@ import '../../../media/domain/repositories/task_repository.dart';
 import '../../../media/data/repositories/shared_preferences_task_repository.dart';
 import '../../../media/domain/services/batch_url_parser.dart';
 import '../../../media/domain/services/quality_matrix_builder.dart';
+import '../../../media/domain/services/smart_preset_builder.dart';
 import '../../../media/domain/services/url_validator.dart';
 import '../../../settings/domain/entities/app_settings.dart';
+import '../../../settings/domain/entities/dependency_install.dart';
+import '../../../settings/domain/services/dependency_installer.dart';
+import '../../domain/entities/workspace_flow.dart';
 
 /// Proveedor Riverpod del controlador de estado de la pantalla principal.
 ///
@@ -97,6 +103,17 @@ class WorkspaceState {
     this.batchMessage,
     this.clipboardSuggestion,
     this.settings = const AppSettings(),
+    this.outputOrientation = OutputOrientation.original,
+    this.presetSummary,
+    this.presetNotes = const <String>[],
+    this.recommendedIds = const <String>{},
+    this.flow = const WorkspaceFlowState(),
+    this.engineFallbackMessage,
+    this.fallbackGuidance = const <String>[],
+    this.isInstallingDependencies = false,
+    this.installProgress,
+    this.installMessage,
+    this.installError,
   });
 
   final HardwareProfile? hardwareProfile;
@@ -133,6 +150,29 @@ class WorkspaceState {
 
   final AppSettings settings;
 
+  /// Orientación de salida seleccionada (detectada al inspeccionar por defecto).
+  final OutputOrientation outputOrientation;
+
+  /// Resumen y notas del preset inteligente aplicado al inspeccionar.
+  final String? presetSummary;
+  final List<String> presetNotes;
+
+  /// Identificadores de opciones recomendadas por el preset inteligente.
+  final Set<String> recommendedIds;
+
+  /// Máquina de estados `Inspect -> Preset -> EngineFallback -> Queue`.
+  final WorkspaceFlowState flow;
+
+  /// Aviso de fallback de motor (remoto caído o dependencias locales ausentes).
+  final String? engineFallbackMessage;
+  final List<String> fallbackGuidance;
+
+  /// Estado de la descarga/instalación bajo demanda de yt-dlp/FFmpeg.
+  final bool isInstallingDependencies;
+  final DependencyInstallProgress? installProgress;
+  final String? installMessage;
+  final String? installError;
+
   WorkspaceState copyWith({
     Object? hardwareProfile = _unset,
     Object? qualityMatrix = _unset,
@@ -159,6 +199,17 @@ class WorkspaceState {
     Object? batchMessage = _unset,
     Object? clipboardSuggestion = _unset,
     AppSettings? settings,
+    OutputOrientation? outputOrientation,
+    Object? presetSummary = _unset,
+    List<String>? presetNotes,
+    Set<String>? recommendedIds,
+    WorkspaceFlowState? flow,
+    Object? engineFallbackMessage = _unset,
+    List<String>? fallbackGuidance,
+    bool? isInstallingDependencies,
+    Object? installProgress = _unset,
+    Object? installMessage = _unset,
+    Object? installError = _unset,
   }) {
     return WorkspaceState(
       hardwareProfile: identical(hardwareProfile, _unset)
@@ -207,6 +258,28 @@ class WorkspaceState {
           ? this.clipboardSuggestion
           : clipboardSuggestion as String?,
       settings: settings ?? this.settings,
+      outputOrientation: outputOrientation ?? this.outputOrientation,
+      presetSummary: identical(presetSummary, _unset)
+          ? this.presetSummary
+          : presetSummary as String?,
+      presetNotes: presetNotes ?? this.presetNotes,
+      recommendedIds: recommendedIds ?? this.recommendedIds,
+      flow: flow ?? this.flow,
+      engineFallbackMessage: identical(engineFallbackMessage, _unset)
+          ? this.engineFallbackMessage
+          : engineFallbackMessage as String?,
+      fallbackGuidance: fallbackGuidance ?? this.fallbackGuidance,
+      isInstallingDependencies:
+          isInstallingDependencies ?? this.isInstallingDependencies,
+      installProgress: identical(installProgress, _unset)
+          ? this.installProgress
+          : installProgress as DependencyInstallProgress?,
+      installMessage: identical(installMessage, _unset)
+          ? this.installMessage
+          : installMessage as String?,
+      installError: identical(installError, _unset)
+          ? this.installError
+          : installError as String?,
     );
   }
 }
@@ -230,11 +303,14 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     ShareGateway? shareGateway,
     NotificationGateway? notificationGateway,
     ShareIntentGateway? shareIntentGateway,
+    DependencyInstaller dependencyInstaller = const UnsupportedDependencyInstaller(),
     http.Client? httpClient,
     QualityMatrixBuilder matrixBuilder = const QualityMatrixBuilder(),
+    SmartPresetBuilder presetBuilder = const SmartPresetBuilder(),
     UrlValidator urlValidator = const UrlValidator(),
     BatchUrlParser batchParser = const BatchUrlParser(),
     bool isWeb = kIsWeb,
+    bool isMobile = false,
   }) : assert(
          backend != null || engineBuilder != null,
          'Debes inyectar un backend o un engineBuilder.',
@@ -253,12 +329,15 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
            notificationGateway ?? const NoopNotificationGateway(),
        _shareIntentGateway =
            shareIntentGateway ?? const NoopShareIntentGateway(),
+       _dependencyInstaller = dependencyInstaller,
        _httpClient = httpClient,
        _ownsHttpClient = httpClient == null,
        _matrixBuilder = matrixBuilder,
+       _presetBuilder = presetBuilder,
        _urlValidator = urlValidator,
        _batchParser = batchParser,
        _isWeb = isWeb,
+       _isMobile = isMobile,
        super(WorkspaceState(settings: settings));
 
   final HardwareCapabilityService _hardwareService;
@@ -273,17 +352,50 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   final ShareGateway _shareGateway;
   final NotificationGateway _notificationGateway;
   final ShareIntentGateway _shareIntentGateway;
+  final DependencyInstaller _dependencyInstaller;
   final http.Client? _httpClient;
   final bool _ownsHttpClient;
   final QualityMatrixBuilder _matrixBuilder;
+  final SmartPresetBuilder _presetBuilder;
   final UrlValidator _urlValidator;
   final BatchUrlParser _batchParser;
   final bool _isWeb;
+  final bool _isMobile;
 
   bool _disposed = false;
   bool _tasksLoaded = false;
   bool _shareIntentInitialized = false;
   StreamSubscription<Uri>? _shareSubscription;
+
+  /// URLs ya inspeccionadas o encoladas en esta sesión.
+  final Set<String> _processedUrlKeys = <String>{};
+
+  /// URLs descartadas explícitamente desde el banner del portapapeles.
+  final Set<String> _ignoredClipboardKeys = <String>{};
+
+  /// Último enlace http(s) válido leído del portapapeles.
+  String? _lastClipboardUrl;
+
+  // Sobrescrituras manuales del preset inteligente para la inspección actual.
+  bool _manualExportKindOverride = false;
+  bool _manualContainerOverride = false;
+  bool _manualCodecOverride = false;
+  bool _manualResolutionOverride = false;
+  bool _manualFrameRateOverride = false;
+  bool _manualAudioFormatOverride = false;
+  bool _manualAudioBitrateOverride = false;
+  bool _manualOrientationOverride = false;
+
+  void _resetManualOverrides() {
+    _manualExportKindOverride = false;
+    _manualContainerOverride = false;
+    _manualCodecOverride = false;
+    _manualResolutionOverride = false;
+    _manualFrameRateOverride = false;
+    _manualAudioFormatOverride = false;
+    _manualAudioBitrateOverride = false;
+    _manualOrientationOverride = false;
+  }
 
   // ---------------------------------------------------------------------------
   // Hardware y matriz de calidades
@@ -294,6 +406,36 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   bool get isHardwareInitialized => state.isHardwareInitialized;
   String? get hardwareError => state.hardwareError;
   bool get isWeb => _isWeb;
+  bool get isMobile => _isMobile;
+
+  EnginePlatform get platform => _isWeb
+      ? EnginePlatform.web
+      : (_isMobile ? EnginePlatform.mobile : EnginePlatform.desktop);
+
+  /// `true` si esta plataforma permite descargar binarios del motor local.
+  bool get supportsLocalDependencyInstall =>
+      platform == EnginePlatform.desktop && _dependencyInstaller.isSupported;
+
+  bool get canInstallDependencies => supportsLocalDependencyInstall;
+
+  WorkspaceFlowStage get flowStage => state.flow.stage;
+  String? get engineFallbackMessage => state.engineFallbackMessage;
+  List<String> get fallbackGuidance => state.fallbackGuidance;
+  bool get isInstallingDependencies => state.isInstallingDependencies;
+  DependencyInstallProgress? get installProgress => state.installProgress;
+  String? get installMessage => state.installMessage;
+  String? get installError => state.installError;
+
+  String? get presetSummary => state.presetSummary;
+  List<String> get presetNotes => state.presetNotes;
+  Set<String> get recommendedIds => state.recommendedIds;
+
+  OutputOrientation get outputOrientation => state.outputOrientation;
+  bool get selectedOrientationIsManual => _manualOrientationOverride;
+  DetectedOrientation get detectedOrientation =>
+      state.metadata?.detectedOrientation ?? DetectedOrientation.landscape;
+  String get orientationEffect =>
+      state.outputOrientation.effectFor(detectedOrientation);
 
   // ---------------------------------------------------------------------------
   // Motor e inspección de URL
@@ -614,6 +756,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
         value.trim() != (state.inspectedUri?.toString() ?? '');
     if (state.isInspecting || changedAfterInspection) {
       _inspectionSequence++;
+      _resetManualOverrides();
       _emit(
         state.copyWith(
           urlDraft: value,
@@ -622,6 +765,13 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
           inspectedUri: null,
           inspectionError: null,
           actionError: null,
+          presetSummary: null,
+          presetNotes: const <String>[],
+          recommendedIds: const <String>{},
+          outputOrientation: OutputOrientation.original,
+          flow: state.flow.reset(),
+          engineFallbackMessage: null,
+          fallbackGuidance: const <String>[],
         ),
       );
       return;
@@ -635,6 +785,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     final trimmed = rawUrl.trim();
     final validation = _urlValidator.validate(trimmed);
     final requestId = ++_inspectionSequence;
+    _resetManualOverrides();
 
     _emit(
       state.copyWith(
@@ -644,6 +795,14 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
         inspectionError: null,
         actionError: null,
         actionMessage: null,
+        presetSummary: null,
+        presetNotes: const <String>[],
+        recommendedIds: const <String>{},
+        engineFallbackMessage: null,
+        fallbackGuidance: const <String>[],
+        installError: null,
+        installMessage: null,
+        flow: state.flow.startInspection(),
       ),
     );
 
@@ -652,6 +811,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
         state.copyWith(
           isInspecting: false,
           inspectionError: validation.error,
+          flow: state.flow.inspectionFailed(validation.error ?? 'Enlace inválido.'),
         ),
       );
       return;
@@ -662,28 +822,159 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     try {
       final metadata = await _engine.inspect(validation.uri!);
       if (_disposed || !mounted || requestId != _inspectionSequence) return;
-      _emit(
+      _processedUrlKeys.add(BatchUrlParser.normalizeKey(validation.uri!));
+      final preset = _buildPreset(metadata);
+      final next = _applyPreset(
         state.copyWith(
           isInspecting: false,
           metadata: metadata,
           inspectedUri: validation.uri,
+          inspectionError: null,
+          engineFallbackMessage: null,
+          fallbackGuidance: const <String>[],
+          warningAcknowledged: false,
+          actionError: null,
         ),
+        preset,
       );
+      _emit(next.copyWith(flow: state.flow.presetAndOrientationReady()));
     } catch (error) {
       if (_disposed || !mounted || requestId != _inspectionSequence) return;
+      final message = describeError(error);
+      final fallback = _fallbackNoticeFor(message);
       _emit(
         state.copyWith(
           isInspecting: false,
-          inspectionError: describeError(error),
+          inspectionError: message,
           metadata: null,
           inspectedUri: null,
+          presetSummary: null,
+          presetNotes: const <String>[],
+          recommendedIds: const <String>{},
+          engineFallbackMessage: fallback?.message,
+          fallbackGuidance: fallback?.guidance ?? const <String>[],
+          flow: fallback == null
+              ? state.flow.inspectionFailed(message)
+              : state.flow.fallbackRequired(fallback.message),
         ),
       );
     }
   }
 
+  SmartPreset? _buildPreset(MediaMetadata metadata) {
+    final profile = state.hardwareProfile;
+    final matrix = state.qualityMatrix;
+    if (profile == null || matrix == null) return null;
+    return _presetBuilder.build(
+      profile: profile,
+      matrix: matrix,
+      metadata: metadata,
+    );
+  }
+
+  WorkspaceState _applyPreset(WorkspaceState current, SmartPreset? preset) {
+    final orientation = _manualOrientationOverride
+        ? current.outputOrientation
+        : (preset?.orientation ?? OutputOrientation.original);
+    if (preset == null) {
+      return current.copyWith(
+        outputOrientation: orientation,
+        presetSummary: null,
+        presetNotes: const <String>[],
+        recommendedIds: const <String>{},
+      );
+    }
+    return current.copyWith(
+      exportKind: _manualExportKindOverride
+          ? current.exportKind
+          : preset.exportKind,
+      containerId: _manualContainerOverride
+          ? current.containerId
+          : preset.containerId,
+      codecId: _manualCodecOverride ? current.codecId : preset.codecId,
+      resolutionId: _manualResolutionOverride
+          ? current.resolutionId
+          : preset.resolutionId,
+      frameRateId: _manualFrameRateOverride
+          ? current.frameRateId
+          : preset.frameRateId,
+      audioFormatId: _manualAudioFormatOverride
+          ? current.audioFormatId
+          : preset.audioFormatId,
+      audioBitrateId: _manualAudioBitrateOverride
+          ? current.audioBitrateId
+          : preset.audioBitrateId,
+      outputOrientation: orientation,
+      presetSummary: preset.summary,
+      presetNotes: preset.notes,
+      recommendedIds: preset.recommendedIds,
+    );
+  }
+
+  bool _isHttpUrl(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return false;
+    final uri = Uri.tryParse(trimmed);
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+  }
+
+  bool get _hasRemoteConfigured =>
+      _isHttpUrl(_settings.workerBaseUrl) ||
+      _isHttpUrl(_settings.cobaltBaseUrl);
+
+  bool _looksLikeLocalDependencyFailure(String message) {
+    final text = message.toLowerCase();
+    return text.contains('yt-dlp') ||
+        text.contains('ffmpeg') ||
+        text.contains('no se encontró') ||
+        text.contains('no se pudo iniciar');
+  }
+
+  _FallbackNotice? _fallbackNoticeFor(String message) {
+    if (platform == EnginePlatform.web || platform == EnginePlatform.mobile) {
+      return _FallbackNotice(
+        message:
+            'El motor remoto no respondió o no pudo procesar este enlace. '
+            'No es posible instalar binarios nativos en ${platform == EnginePlatform.web ? 'Web' : 'móvil'}.',
+        guidance: EngineStrategyPolicy.webFallbackGuidance,
+      );
+    }
+    if (!supportsLocalDependencyInstall) return null;
+    final remoteFailed = _hasRemoteConfigured;
+    final missingLocal = _looksLikeLocalDependencyFailure(message);
+    if (!missingLocal && !remoteFailed) return null;
+    return _FallbackNotice(
+      message: missingLocal
+          ? 'El motor local necesita yt-dlp y FFmpeg. Puedes descargarlos e instalarlos en la carpeta de datos de Open Mux con verificación de integridad y versión.'
+          : 'El motor remoto falló y el motor local no pudo completar la operación. Puedes reinstalar yt-dlp y FFmpeg en la carpeta de datos de Open Mux.',
+      guidance: EngineStrategyPolicy.desktopInstallGuidance,
+    );
+  }
+
+  void dismissEngineFallback() {
+    if (state.engineFallbackMessage == null &&
+        state.fallbackGuidance.isEmpty) {
+      return;
+    }
+    _emit(
+      state.copyWith(
+        engineFallbackMessage: null,
+        fallbackGuidance: const <String>[],
+      ),
+    );
+  }
+
+  Future<void> retryInspection() async {
+    final raw = state.urlDraft.trim();
+    if (raw.isEmpty) return;
+    await inspectUrl(raw);
+  }
+
   void clearInspection() {
     _inspectionSequence++;
+    _resetManualOverrides();
     _emit(
       state.copyWith(
         isInspecting: false,
@@ -691,6 +982,11 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
         inspectedUri: null,
         inspectionError: null,
         actionError: null,
+        presetSummary: null,
+        presetNotes: const <String>[],
+        recommendedIds: const <String>{},
+        outputOrientation: OutputOrientation.original,
+        flow: state.flow.reset(),
       ),
     );
   }
@@ -805,6 +1101,18 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     }
   }
 
+  /// Lee el portapapeles de forma segura (sin bloquear el arranque).
+  Future<String?> _readClipboardTextSafely() async {
+    try {
+      final text = await _clipboardGateway
+          .readText()
+          .timeout(const Duration(seconds: 3));
+      return text;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> checkClipboard() async {
     if (_disposed || !mounted) return;
     if (!_settings.clipboardAutoDetect) {
@@ -813,7 +1121,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       }
       return;
     }
-    final text = await _clipboardGateway.readText();
+    final text = await _readClipboardTextSafely();
     if (_disposed || !mounted) return;
     final trimmed = (text ?? '').trim();
     final validation = _urlValidator.validate(trimmed);
@@ -825,12 +1133,23 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     }
     final uri = BatchUrlParser.normalizeUri(validation.uri!);
     final key = BatchUrlParser.normalizeKey(uri);
-    final alreadyKnown = <Uri>[
-      ...state.batchLinks,
-      ..._taskSourceUris(),
-      if (state.inspectedUri != null) state.inspectedUri!,
-    ].any((candidate) => BatchUrlParser.normalizeKey(candidate) == key);
-    final suggestion = alreadyKnown ? null : uri.toString();
+    _lastClipboardUrl = uri.toString();
+
+    final currentDraft = state.urlDraft.trim();
+    final currentUri = currentDraft.isEmpty ? null : Uri.tryParse(currentDraft);
+    final currentKey = currentUri == null
+        ? null
+        : BatchUrlParser.normalizeKey(currentUri);
+    final knownKeys = <String>{
+      ..._processedUrlKeys,
+      ..._ignoredClipboardKeys,
+      ...state.batchLinks.map(BatchUrlParser.normalizeKey),
+      ..._taskSourceUris().map(BatchUrlParser.normalizeKey),
+      if (state.inspectedUri != null)
+        BatchUrlParser.normalizeKey(state.inspectedUri!),
+      ?currentKey,
+    };
+    final suggestion = knownKeys.contains(key) ? null : uri.toString();
     if (suggestion != state.clipboardSuggestion) {
       _emit(state.copyWith(clipboardSuggestion: suggestion));
     }
@@ -852,8 +1171,47 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   }
 
   void dismissClipboardSuggestion() {
-    if (state.clipboardSuggestion == null) return;
+    final suggestion = state.clipboardSuggestion;
+    if (suggestion == null) return;
+    final parsed = Uri.tryParse(suggestion);
+    if (parsed != null) {
+      _ignoredClipboardKeys.add(BatchUrlParser.normalizeKey(parsed));
+    }
     _emit(state.copyWith(clipboardSuggestion: null));
+  }
+
+  /// Pega el último enlace http(s) válido del portapapeles en el campo de
+  /// origen. Devuelve el enlace colocado o `null` si no hay ninguno válido.
+  Future<String?> pasteLastClipboardLink() async {
+    final text = await _readClipboardTextSafely();
+    if (_disposed || !mounted) return null;
+    String? candidate;
+    final trimmed = (text ?? '').trim();
+    final validation = _urlValidator.validate(trimmed);
+    if (validation.isValid) {
+      candidate = BatchUrlParser.normalizeUri(validation.uri!).toString();
+      _lastClipboardUrl = candidate;
+    } else {
+      candidate = state.clipboardSuggestion ?? _lastClipboardUrl;
+    }
+    if (candidate == null) {
+      _emit(
+        state.copyWith(
+          actionError: 'No hay ningún enlace http(s) válido en el portapapeles.',
+        ),
+      );
+      return null;
+    }
+    _emit(
+      state.copyWith(
+        urlDraft: candidate,
+        clipboardSuggestion: state.clipboardSuggestion == candidate
+            ? null
+            : state.clipboardSuggestion,
+        actionError: null,
+      ),
+    );
+    return candidate;
   }
 
   // ---------------------------------------------------------------------------
@@ -861,9 +1219,22 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   // ---------------------------------------------------------------------------
   void selectExportKind(ExportKind kind) {
     if (state.exportKind == kind) return;
+    _manualExportKindOverride = true;
     _emit(
       state.copyWith(
         exportKind: kind,
+        warningAcknowledged: false,
+        actionError: null,
+      ),
+    );
+  }
+
+  void selectOrientation(OutputOrientation orientation) {
+    if (state.outputOrientation == orientation) return;
+    _manualOrientationOverride = true;
+    _emit(
+      state.copyWith(
+        outputOrientation: orientation,
         warningAcknowledged: false,
         actionError: null,
       ),
@@ -875,6 +1246,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     if (matrix == null) return;
     final option = matrix.containerById(id);
     if (option == null || !option.enabled || state.containerId == id) return;
+    _manualContainerOverride = true;
     final container = option.option.container!;
     var codecId = state.codecId;
     final currentCodec = matrix.codecById(codecId);
@@ -916,6 +1288,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     if (matrix == null) return;
     final option = matrix.codecById(id);
     if (option == null || !option.enabled || state.codecId == id) return;
+    _manualCodecOverride = true;
     final codec = option.option.videoCodec!;
     final container = selectedContainer;
     if (container != null &&
@@ -978,6 +1351,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   void selectResolution(String id) {
     final option = state.qualityMatrix?.resolutionById(id);
     if (option == null || !option.enabled || state.resolutionId == id) return;
+    _manualResolutionOverride = true;
     _emit(
       state.copyWith(
         resolutionId: id,
@@ -990,6 +1364,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   void selectFrameRate(String id) {
     final option = state.qualityMatrix?.frameRateById(id);
     if (option == null || !option.enabled || state.frameRateId == id) return;
+    _manualFrameRateOverride = true;
     _emit(
       state.copyWith(
         frameRateId: id,
@@ -1002,6 +1377,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   void selectAudioFormat(String id) {
     final option = state.qualityMatrix?.audioFormatById(id);
     if (option == null || !option.enabled || state.audioFormatId == id) return;
+    _manualAudioFormatOverride = true;
     _emit(
       state.copyWith(
         audioFormatId: id,
@@ -1014,6 +1390,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   void selectAudioBitrate(String id) {
     final option = state.qualityMatrix?.audioBitrateById(id);
     if (option == null || !option.enabled || state.audioBitrateId == id) return;
+    _manualAudioBitrateOverride = true;
     _emit(
       state.copyWith(
         audioBitrateId: id,
@@ -1076,6 +1453,110 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   }
 
   // ---------------------------------------------------------------------------
+  // Fallback de motor y descarga bajo demanda de yt-dlp/FFmpeg (escritorio)
+  // ---------------------------------------------------------------------------
+
+  /// Descarga, verifica e instala `yt-dlp` y `FFmpeg` en la carpeta de datos
+  /// de la aplicación. Solo está disponible en escritorio; en Web/móvil
+  /// devuelve el mensaje de alternativas sin intentar instalar binarios.
+  Future<bool> installLocalDependencies({bool retryInspection = true}) async {
+    if (_disposed || !mounted) return false;
+    if (state.isInstallingDependencies) return false;
+    if (!supportsLocalDependencyInstall) {
+      final message = UnsupportedDependencyInstaller.unsupportedMessage;
+      _emit(
+        state.copyWith(
+          installError: message,
+          installMessage: message,
+          engineFallbackMessage: message,
+          fallbackGuidance: EngineStrategyPolicy.webFallbackGuidance,
+        ),
+      );
+      return false;
+    }
+
+    const initial = DependencyInstallProgress(
+      dependencyId: 'yt-dlp',
+      phase: DependencyInstallPhase.preparing,
+      fraction: 0,
+      message: 'Preparando la descarga de yt-dlp y FFmpeg…',
+    );
+    _emit(
+      state.copyWith(
+        isInstallingDependencies: true,
+        installProgress: initial,
+        installMessage: initial.message,
+        installError: null,
+        actionError: null,
+      ),
+    );
+
+    DependencyInstallResult result;
+    try {
+      result = await _dependencyInstaller.install(
+        dependencyIds: const <String>['yt-dlp', 'ffmpeg'],
+        onProgress: (progress) {
+          if (_disposed || !mounted) return;
+          _emit(
+            state.copyWith(
+              installProgress: progress,
+              installMessage: progress.message,
+            ),
+          );
+        },
+      );
+    } catch (error) {
+      result = DependencyInstallResult(
+        success: false,
+        message: 'No se pudieron instalar las dependencias: ${describeError(error)}',
+      );
+    }
+    if (_disposed || !mounted) return result.success;
+
+    if (!result.success) {
+      _emit(
+        state.copyWith(
+          isInstallingDependencies: false,
+          installError: result.message,
+          installMessage: result.message,
+          actionError: result.message,
+        ),
+      );
+      return false;
+    }
+
+    if (_engineBuilder != null) {
+      _swapEngine(_settings);
+    }
+    _emit(
+      state.copyWith(
+        isInstallingDependencies: false,
+        installProgress: DependencyInstallProgress(
+          dependencyId: 'dependencies',
+          phase: DependencyInstallPhase.completed,
+          fraction: 1,
+          message: result.message,
+        ),
+        installMessage: result.message,
+        installError: null,
+        engineFallbackMessage: null,
+        fallbackGuidance: const <String>[],
+        actionError: null,
+        actionMessage: result.message,
+        flow: state.flow.fallbackResolved(),
+      ),
+    );
+
+    if (retryInspection && state.metadata == null) {
+      final draft = state.urlDraft.trim();
+      if (draft.isNotEmpty) {
+        await inspectUrl(draft);
+      }
+    }
+    return true;
+  }
+
+  // ---------------------------------------------------------------------------
   // Inicio y ciclo de vida de tareas
   // ---------------------------------------------------------------------------
   ExportConfiguration? _buildExport() {
@@ -1090,11 +1571,15 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
           frameRate == null) {
         return null;
       }
+      final metadata = state.metadata;
       return VideoExportConfiguration(
         container: container.option.container!,
         codec: codec.option.videoCodec!,
         resolution: resolution.option,
         frameRate: frameRate.option,
+        orientation: state.outputOrientation,
+        sourceWidth: metadata?.resolvedWidth,
+        sourceHeight: metadata?.resolvedHeight,
       );
     }
     final format = selectedAudioFormat;
@@ -1149,12 +1634,16 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       outputFileName: outputFileName,
     );
 
+    _processedUrlKeys.add(BatchUrlParser.normalizeKey(sourceUri));
     _emit(
       state.copyWith(
         tasks: <ProcessingTask>[task, ...state.tasks],
         actionError: null,
         actionMessage: null,
         warningAcknowledged: false,
+        engineFallbackMessage: null,
+        fallbackGuidance: const <String>[],
+        flow: state.flow.enqueued(),
       ),
     );
     _persistTasks();
@@ -1250,6 +1739,9 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     for (final task in created) {
       merged.insert(0, task);
     }
+    for (final uri in state.batchLinks) {
+      _processedUrlKeys.add(BatchUrlParser.normalizeKey(uri));
+    }
     _emit(
       state.copyWith(
         tasks: List<ProcessingTask>.unmodifiable(merged),
@@ -1259,6 +1751,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
         actionMessage:
             '${created.length} ${created.length == 1 ? 'tarea añadida' : 'tareas añadidas'} a la cola.',
         warningAcknowledged: false,
+        flow: state.flow.enqueued(),
       ),
     );
     _persistTasks();
@@ -1395,6 +1888,20 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     );
     if (!updated) return;
     final task = _taskById(taskId);
+    if (status == ProcessingTaskStatus.failed && errorMessage != null) {
+      final fallback = _fallbackNoticeFor(errorMessage);
+      if (fallback != null) {
+        _emit(
+          state.copyWith(
+            engineFallbackMessage: fallback.message,
+            fallbackGuidance: fallback.guidance,
+            flow: state.flow.fallbackRequired(fallback.message),
+          ),
+        );
+      } else {
+        _emit(state.copyWith(flow: state.flow.taskFailed(errorMessage)));
+      }
+    }
     if (task != null && (status == ProcessingTaskStatus.completed ||
         status == ProcessingTaskStatus.failed)) {
       _notifyTerminal(task);
@@ -1834,4 +2341,11 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     }
     super.dispose();
   }
+}
+
+class _FallbackNotice {
+  const _FallbackNotice({required this.message, required this.guidance});
+
+  final String message;
+  final List<String> guidance;
 }

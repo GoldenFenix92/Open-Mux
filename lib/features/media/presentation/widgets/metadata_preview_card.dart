@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/utils/format_utils.dart';
 import '../../domain/entities/media_metadata.dart';
+import '../../domain/entities/media_orientation.dart';
 import '../../../../core/widgets/section_card.dart';
 
 /// Vista previa de los metadatos obtenidos tras inspeccionar un enlace.
@@ -15,6 +16,10 @@ class MetadataPreviewCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
+    final width = metadata.resolvedWidth;
+    final height = metadata.resolvedHeight;
+    final fps = metadata.resolvedFps;
+    final detected = metadata.detectedOrientation;
     final metaChips = <Widget>[
       _MetaChip(
         icon: Icons.schedule_rounded,
@@ -22,6 +27,19 @@ class MetadataPreviewCard extends StatelessWidget {
       ),
       if (metadata.platform != null && metadata.platform!.toLowerCase() != 'demo')
         _MetaChip(icon: Icons.public_rounded, text: metadata.platform!),
+      if (width != null && height != null)
+        _MetaChip(
+          icon: Icons.aspect_ratio_rounded,
+          text: '$width×$height · ${detected.label} (${detected.aspectLabel})',
+        ),
+      if (fps != null)
+        _MetaChip(icon: Icons.speed_rounded, text: '$fps fps'),
+      if (metadata.audioTrackCount != null)
+        _MetaChip(
+          icon: Icons.audiotrack_rounded,
+          text:
+              '${metadata.audioTrackCount} ${metadata.audioTrackCount == 1 ? 'pista de audio' : 'pistas de audio'}',
+        ),
     ];
 
     return SectionCard(

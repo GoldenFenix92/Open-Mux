@@ -182,6 +182,9 @@ void main() {
               'width': 1920,
               'height': 1080,
               'fps': 30,
+              'orientation': 'original',
+              'source_width': null,
+              'source_height': null,
             });
             expect(
               body['output_filename'],

@@ -4,21 +4,29 @@ import 'package:http/http.dart' as http;
 import '../../../../core/config/app_config.dart';
 import '../../../../platform/downloads/download_gateway.dart';
 import '../../../../platform/process/process_runner.dart';
+import '../../../settings/data/dependency_installer_factory.dart';
 import '../../../settings/domain/entities/app_settings.dart';
 import '../../domain/engines/media_engine_adapter.dart';
+import '../../domain/entities/engine_strategy.dart';
 import 'cobalt_media_engine_adapter.dart';
 import 'demo_media_engine_adapter.dart';
 import 'fallback_media_engine_adapter.dart';
 import 'http_worker_media_engine_adapter.dart';
 import 'local_media_engine_factory.dart';
 
-/// Construye la cadena de motores según los ajustes del usuario.
+/// Construye la cadena de motores según los ajustes del usuario y la
+/// plataforma.
 ///
 /// Orden típico:
-/// - `auto` en escritorio: local → worker (si hay URL) → Cobalt (si hay URL).
-/// - `auto` en Web/móvil: worker → Cobalt.
+/// - `auto` en Web/móvil: worker → Cobalt (remoto primero, sin motor local).
+/// - `auto` en escritorio con remoto configurado: worker → Cobalt → local.
+/// - `auto` en escritorio sin remoto: local.
 /// - Un modo explícito usa ese motor y, si el fallback está activo, añade los
-///   demás motores reales configurados.
+///   demás motores reales configurados (terminal remoto primero, luego local).
+///
+/// En escritorio el motor local recibe un resolvedor de binarios instalados
+/// bajo demanda en la carpeta de datos de la app; si faltan yt-dlp/FFmpeg, el
+/// controlador de trabajo ofrece descargarlos explícitamente.
 ///
 /// La demo solo se usa cuando no hay ningún motor real disponible (por ejemplo
 /// Web sin worker/Cobalt o el modo demo explícito). Nunca se usa como fallback
@@ -31,6 +39,9 @@ class EngineCoordinator {
     required DownloadGateway downloadGateway,
     http.Client? httpClient,
     bool? isWeb,
+    bool isMobile = false,
+    DependencyInstaller? dependencyInstaller,
+    EngineStrategyPolicy strategyPolicy = const EngineStrategyPolicy(),
     MediaEngineAdapter Function()? demoFactory,
     MediaEngineAdapter Function(Uri baseUri, String token)? workerFactory,
     MediaEngineAdapter Function(Uri baseUri, String token)? cobaltFactory,
@@ -40,19 +51,28 @@ class EngineCoordinator {
        _httpClient = httpClient ?? http.Client(),
        _ownsHttpClient = httpClient == null,
        _isWeb = isWeb ?? kIsWeb,
-       _demoFactory = demoFactory ?? DemoMediaEngineAdapter.new,
-       _workerFactory = workerFactory ??
-           ((uri, token) => HttpWorkerMediaEngineAdapter(
-             baseUri: uri,
-             client: httpClient,
-             apiToken: token,
-           )),
-       _cobaltFactory = cobaltFactory ??
-           ((uri, token) => CobaltMediaEngineAdapter(
-             baseUri: uri,
-             client: httpClient,
-             apiToken: token,
-           ));
+       _isMobile = isMobile,
+       _strategyPolicy = strategyPolicy,
+       _demoFactory = demoFactory ?? DemoMediaEngineAdapter.new {
+    _workerFactory = workerFactory ??
+        ((uri, token) => HttpWorkerMediaEngineAdapter(
+          baseUri: uri,
+          client: _httpClient,
+          apiToken: token,
+        ));
+    _cobaltFactory = cobaltFactory ??
+        ((uri, token) => CobaltMediaEngineAdapter(
+          baseUri: uri,
+          client: _httpClient,
+          apiToken: token,
+        ));
+    _dependencyInstaller =
+        dependencyInstaller ??
+        createDependencyInstaller(
+          processRunner: processRunner,
+          httpClient: _httpClient,
+        );
+  }
 
   final AppConfig _config;
   final ProcessRunner _processRunner;
@@ -60,11 +80,25 @@ class EngineCoordinator {
   final http.Client _httpClient;
   final bool _ownsHttpClient;
   final bool _isWeb;
+  final bool _isMobile;
+  final EngineStrategyPolicy _strategyPolicy;
+  late final DependencyInstaller _dependencyInstaller;
   final MediaEngineAdapter Function() _demoFactory;
-  final MediaEngineAdapter Function(Uri baseUri, String token) _workerFactory;
-  final MediaEngineAdapter Function(Uri baseUri, String token) _cobaltFactory;
+  late final MediaEngineAdapter Function(Uri baseUri, String token)
+  _workerFactory;
+  late final MediaEngineAdapter Function(Uri baseUri, String token)
+  _cobaltFactory;
 
   bool get isWeb => _isWeb;
+  bool get isMobile => _isMobile;
+  DependencyInstaller get dependencyInstaller => _dependencyInstaller;
+
+  EnginePlatform get platform => _isWeb
+      ? EnginePlatform.web
+      : (_isMobile ? EnginePlatform.mobile : EnginePlatform.desktop);
+
+  bool get canInstallDependencies =>
+      platform == EnginePlatform.desktop && _dependencyInstaller.isSupported;
 
   /// Motores por defecto derivados de la configuración de compilación.
   AppSettings get defaultSettings => AppSettings.fromConfig(_config);
@@ -91,16 +125,35 @@ class EngineCoordinator {
       return _cobaltFactory(uri, settings.cobaltToken.trim());
     }
 
-    MediaEngineAdapter local() => createLocalMediaEngine(
-      processRunner: _processRunner,
-      downloadGateway: _downloadGateway,
-    );
+    MediaEngineAdapter? local() {
+      if (platform != EnginePlatform.desktop) return null;
+      return createLocalMediaEngine(
+        processRunner: _processRunner,
+        downloadGateway: _downloadGateway,
+        executableResolver: _dependencyInstaller.resolveExecutable,
+      );
+    }
 
     final mode = settings.engineMode;
     if (mode == MediaEngineMode.auto) {
-      if (!_isWeb) add(local());
-      add(worker());
-      add(cobalt());
+      final hasWorker = _validHttpUri(settings.workerBaseUrl) != null;
+      final hasCobalt = _validHttpUri(settings.cobaltBaseUrl) != null;
+      final plan = _strategyPolicy.plan(
+        platform: platform,
+        hasWorker: hasWorker,
+        hasCobalt: hasCobalt,
+        fallbackEnabled: settings.fallbackEnabled,
+      );
+      for (final id in plan.engineOrder) {
+        switch (id) {
+          case 'worker':
+            add(worker());
+          case 'cobalt':
+            add(cobalt());
+          case 'local':
+            add(local());
+        }
+      }
     } else {
       switch (mode) {
         case MediaEngineMode.demo:
@@ -117,7 +170,7 @@ class EngineCoordinator {
       if (settings.fallbackEnabled && mode != MediaEngineMode.demo) {
         if (mode != MediaEngineMode.worker) add(worker());
         if (mode != MediaEngineMode.cobalt) add(cobalt());
-        if (mode != MediaEngineMode.local && !_isWeb) add(local());
+        if (mode != MediaEngineMode.local) add(local());
       }
     }
     if (chain.isEmpty) {
