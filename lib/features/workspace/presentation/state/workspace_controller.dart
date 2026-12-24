@@ -414,7 +414,10 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
 
   /// `true` si esta plataforma permite descargar binarios del motor local.
   bool get supportsLocalDependencyInstall =>
-      platform == EnginePlatform.desktop && _dependencyInstaller.isSupported;
+      _dependencyInstaller.isSupported &&
+      (platform == EnginePlatform.desktop ||
+          (platform == EnginePlatform.mobile &&
+              _dependencyInstaller is! UnsupportedDependencyInstaller));
 
   bool get canInstallDependencies => supportsLocalDependencyInstall;
 

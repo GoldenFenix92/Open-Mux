@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../workspace/presentation/state/workspace_controller.dart';
 import '../../../core/widgets/responsible_use_notice.dart';
@@ -102,6 +102,35 @@ class AboutPage extends StatelessWidget {
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                             height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SectionCard(
+                    title: 'Créditos y apoyo',
+                    leadingIcon: Icons.favorite_outline_rounded,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Desarrollado por GoldenFenix.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Open Mux es software libre y gratuito. Si te resulta útil y deseas apoyar su desarrollo de forma opcional, puedes hacerlo por PayPal. El apoyo es totalmente voluntario y no desbloquea funciones.',
+                          style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                        ),
+                        const SizedBox(height: 10),
+                        SelectableText(
+                          'PayPal: thelionblack92@gmail.com',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],

@@ -6,7 +6,8 @@ enum MediaEngineMode {
   demo,
   local,
   worker,
-  cobalt;
+  cobalt,
+  omniroute;
 
   static MediaEngineMode fromId(String? raw) {
     final value = (raw ?? '').trim().toLowerCase();
@@ -24,6 +25,7 @@ extension MediaEngineModeX on MediaEngineMode {
     MediaEngineMode.local => 'Local (yt-dlp + FFmpeg)',
     MediaEngineMode.worker => 'Worker HTTP autohospedado',
     MediaEngineMode.cobalt => 'Cobalt autohospedado',
+    MediaEngineMode.omniroute => 'OmniRoute API',
   };
 
   String get description => switch (this) {
@@ -37,6 +39,8 @@ extension MediaEngineModeX on MediaEngineMode {
       'Envía las tareas a un worker autohospedado con yt-dlp + FFmpeg (compatible con Web y móvil).',
     MediaEngineMode.cobalt =>
       'Usa una instancia autohospedada de Cobalt como pasarela de descarga. No ofrece inspección nativa de metadatos.',
+    MediaEngineMode.omniroute =>
+      'Envía las tareas a una instancia compatible con la API /v1 de OmniRoute.',
   };
 }
 
@@ -49,6 +53,8 @@ class AppSettings {
     this.workerToken = '',
     this.cobaltBaseUrl = '',
     this.cobaltToken = '',
+    this.omniRouteBaseUrl = '',
+    this.omniRouteToken = '',
     this.fallbackEnabled = true,
     this.notificationsEnabled = true,
     this.clipboardAutoDetect = true,
@@ -59,6 +65,8 @@ class AppSettings {
   final String workerToken;
   final String cobaltBaseUrl;
   final String cobaltToken;
+  final String omniRouteBaseUrl;
+  final String omniRouteToken;
 
   /// Si el primer motor falla, intenta el siguiente de la cadena.
   final bool fallbackEnabled;
@@ -73,6 +81,8 @@ class AppSettings {
     String? workerToken,
     String? cobaltBaseUrl,
     String? cobaltToken,
+    String? omniRouteBaseUrl,
+    String? omniRouteToken,
     bool? fallbackEnabled,
     bool? notificationsEnabled,
     bool? clipboardAutoDetect,
@@ -83,6 +93,8 @@ class AppSettings {
       workerToken: workerToken ?? this.workerToken,
       cobaltBaseUrl: cobaltBaseUrl ?? this.cobaltBaseUrl,
       cobaltToken: cobaltToken ?? this.cobaltToken,
+      omniRouteBaseUrl: omniRouteBaseUrl ?? this.omniRouteBaseUrl,
+      omniRouteToken: omniRouteToken ?? this.omniRouteToken,
       fallbackEnabled: fallbackEnabled ?? this.fallbackEnabled,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       clipboardAutoDetect: clipboardAutoDetect ?? this.clipboardAutoDetect,
@@ -95,6 +107,8 @@ class AppSettings {
     'worker_token': workerToken,
     'cobalt_base_url': cobaltBaseUrl,
     'cobalt_token': cobaltToken,
+    'omniroute_base_url': omniRouteBaseUrl,
+    'omniroute_token': omniRouteToken,
     'fallback_enabled': fallbackEnabled,
     'notifications_enabled': notificationsEnabled,
     'clipboard_auto_detect': clipboardAutoDetect,
@@ -107,6 +121,8 @@ class AppSettings {
       workerToken: (json['worker_token'] as String? ?? '').trim(),
       cobaltBaseUrl: (json['cobalt_base_url'] as String? ?? '').trim(),
       cobaltToken: (json['cobalt_token'] as String? ?? '').trim(),
+      omniRouteBaseUrl: (json['omniroute_base_url'] as String? ?? '').trim(),
+      omniRouteToken: (json['omniroute_token'] as String? ?? '').trim(),
       fallbackEnabled: json['fallback_enabled'] as bool? ?? true,
       notificationsEnabled: json['notifications_enabled'] as bool? ?? true,
       clipboardAutoDetect: json['clipboard_auto_detect'] as bool? ?? true,
@@ -120,6 +136,8 @@ class AppSettings {
       workerToken: config.workerToken.trim(),
       cobaltBaseUrl: config.cobaltBaseUrl.trim(),
       cobaltToken: config.cobaltToken.trim(),
+      omniRouteBaseUrl: config.omniRouteBaseUrl.trim(),
+      omniRouteToken: config.omniRouteToken.trim(),
       fallbackEnabled: config.fallbackEnabled,
       notificationsEnabled: config.notificationsEnabled,
       clipboardAutoDetect: config.clipboardAutoDetect,
@@ -134,6 +152,8 @@ class AppSettings {
         other.workerToken == workerToken &&
         other.cobaltBaseUrl == cobaltBaseUrl &&
         other.cobaltToken == cobaltToken &&
+        other.omniRouteBaseUrl == omniRouteBaseUrl &&
+        other.omniRouteToken == omniRouteToken &&
         other.fallbackEnabled == fallbackEnabled &&
         other.notificationsEnabled == notificationsEnabled &&
         other.clipboardAutoDetect == clipboardAutoDetect;
@@ -146,6 +166,8 @@ class AppSettings {
     workerToken,
     cobaltBaseUrl,
     cobaltToken,
+    omniRouteBaseUrl,
+    omniRouteToken,
     fallbackEnabled,
     notificationsEnabled,
     clipboardAutoDetect,

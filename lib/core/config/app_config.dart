@@ -9,6 +9,8 @@ class AppConfig {
     this.workerToken = '',
     this.cobaltBaseUrl = '',
     this.cobaltToken = '',
+    this.omniRouteBaseUrl = '',
+    this.omniRouteToken = '',
     this.engineMode = 'auto',
     this.clipboardAutoDetect = true,
     this.notificationsEnabled = true,
@@ -22,6 +24,10 @@ class AppConfig {
   /// URL base de una instancia autohospedada de Cobalt.
   final String cobaltBaseUrl;
   final String cobaltToken;
+
+  /// URL base de la API de OmniRoute.
+  final String omniRouteBaseUrl;
+  final String omniRouteToken;
 
   /// Modo inicial del motor: `auto`, `demo`, `local`, `worker` o `cobalt`.
   final String engineMode;
@@ -39,11 +45,23 @@ class AppConfig {
         uri.host.isNotEmpty;
   }
 
+  bool get hasOmniRoute => omniRouteBaseUrl.trim().isNotEmpty;
+
+  bool get hasValidOmniRouteUrl {
+    if (!hasOmniRoute) return false;
+    final uri = Uri.tryParse(omniRouteBaseUrl.trim());
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+  }
+
   factory AppConfig.fromEnvironment() {
     const workerUrl = String.fromEnvironment('OPEN_MUX_WORKER_URL');
     const workerToken = String.fromEnvironment('OPEN_MUX_WORKER_TOKEN');
     const cobaltUrl = String.fromEnvironment('OPEN_MUX_COBALT_URL');
     const cobaltToken = String.fromEnvironment('OPEN_MUX_COBALT_TOKEN');
+    const omniRouteUrl = String.fromEnvironment('OPEN_MUX_OMNIROUTE_URL');
+    const omniRouteToken = String.fromEnvironment('OPEN_MUX_OMNIROUTE_TOKEN');
     const engineMode = String.fromEnvironment(
       'OPEN_MUX_ENGINE_MODE',
       defaultValue: 'auto',
@@ -65,6 +83,8 @@ class AppConfig {
       workerToken: workerToken,
       cobaltBaseUrl: cobaltUrl,
       cobaltToken: cobaltToken,
+      omniRouteBaseUrl: omniRouteUrl,
+      omniRouteToken: omniRouteToken,
       engineMode: engineMode,
       clipboardAutoDetect: clipboardAutoDetect,
       notificationsEnabled: notificationsEnabled,

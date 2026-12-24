@@ -14,10 +14,14 @@ analyzer:
     - ios/**
     - web/**
     - windows/**
-    - macos/**
     - linux/**
+    - macos/**
+  errors:
+    deprecated_member_use: ignore
+
 include: package:flutter_lints/flutter.yaml
 
+# Lint rules configuration
 linter:
   # The lint rules applied to this project can be customized in the
   # section below to disable rules from the `package:flutter_lints/flutter.yaml`

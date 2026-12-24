@@ -53,11 +53,13 @@ class EngineStrategyPolicy {
     required EnginePlatform platform,
     required bool hasWorker,
     required bool hasCobalt,
+    bool hasOmniRoute = false,
     bool fallbackEnabled = true,
   }) {
     final remotes = <String>[
       if (hasWorker) 'worker',
       if (hasCobalt) 'cobalt',
+      if (hasOmniRoute) 'omniroute',
     ];
     final canUseLocal = platform == EnginePlatform.desktop;
     final canInstall = platform == EnginePlatform.desktop;

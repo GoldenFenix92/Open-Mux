@@ -46,3 +46,7 @@ app.*.map.json
 
 #Script Local
 /scripts
+# Android signing
+android/key.properties
+*.jks
+*.keystore

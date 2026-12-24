@@ -69,7 +69,7 @@ class WebDownloadGateway implements DownloadGateway {
                 'El servidor respondió con error HTTP ${response.statusCode}.',
           );
         }
-        return saveBytes(
+        return await saveBytes(
           fileName: request.fileName,
           bytes: response.bodyBytes,
           mimeType: request.mimeType,

@@ -12,6 +12,7 @@ import 'cobalt_media_engine_adapter.dart';
 import 'demo_media_engine_adapter.dart';
 import 'fallback_media_engine_adapter.dart';
 import 'http_worker_media_engine_adapter.dart';
+import 'omni_route_media_engine_adapter.dart';
 import 'local_media_engine_factory.dart';
 
 /// Construye la cadena de motores según los ajustes del usuario y la
@@ -45,6 +46,7 @@ class EngineCoordinator {
     MediaEngineAdapter Function()? demoFactory,
     MediaEngineAdapter Function(Uri baseUri, String token)? workerFactory,
     MediaEngineAdapter Function(Uri baseUri, String token)? cobaltFactory,
+    MediaEngineAdapter Function(Uri baseUri, String token)? omniRouteFactory,
   }) : _config = config,
        _processRunner = processRunner,
        _downloadGateway = downloadGateway,
@@ -62,6 +64,12 @@ class EngineCoordinator {
         ));
     _cobaltFactory = cobaltFactory ??
         ((uri, token) => CobaltMediaEngineAdapter(
+          baseUri: uri,
+          client: _httpClient,
+          apiToken: token,
+        ));
+    _omniRouteFactory = omniRouteFactory ??
+        ((uri, token) => OmniRouteMediaEngineAdapter(
           baseUri: uri,
           client: _httpClient,
           apiToken: token,
@@ -88,6 +96,8 @@ class EngineCoordinator {
   _workerFactory;
   late final MediaEngineAdapter Function(Uri baseUri, String token)
   _cobaltFactory;
+  late final MediaEngineAdapter Function(Uri baseUri, String token)
+  _omniRouteFactory;
 
   bool get isWeb => _isWeb;
   bool get isMobile => _isMobile;
@@ -125,23 +135,42 @@ class EngineCoordinator {
       return _cobaltFactory(uri, settings.cobaltToken.trim());
     }
 
+    MediaEngineAdapter? omniRoute() {
+      final uri = _validHttpUri(settings.omniRouteBaseUrl);
+      if (uri == null) return null;
+      return _omniRouteFactory(uri, settings.omniRouteToken.trim());
+    }
+
     MediaEngineAdapter? local() {
-      if (platform != EnginePlatform.desktop) return null;
-      return createLocalMediaEngine(
-        processRunner: _processRunner,
-        downloadGateway: _downloadGateway,
-        executableResolver: _dependencyInstaller.resolveExecutable,
-      );
+      if (platform == EnginePlatform.desktop) {
+        return createLocalMediaEngine(
+          processRunner: _processRunner,
+          downloadGateway: _downloadGateway,
+          executableResolver: _dependencyInstaller.resolveExecutable,
+        );
+      }
+      if (platform == EnginePlatform.mobile) {
+        // En móviles (Android/iOS) intentamos usar el motor local si las
+        // dependencias están instaladas (binarios compilados para Android/ARM).
+        return createLocalMediaEngine(
+          processRunner: _processRunner,
+          downloadGateway: _downloadGateway,
+          executableResolver: _dependencyInstaller.resolveExecutable,
+        );
+      }
+      return null;
     }
 
     final mode = settings.engineMode;
     if (mode == MediaEngineMode.auto) {
       final hasWorker = _validHttpUri(settings.workerBaseUrl) != null;
       final hasCobalt = _validHttpUri(settings.cobaltBaseUrl) != null;
+      final hasOmniRoute = _validHttpUri(settings.omniRouteBaseUrl) != null;
       final plan = _strategyPolicy.plan(
         platform: platform,
         hasWorker: hasWorker,
         hasCobalt: hasCobalt,
+        hasOmniRoute: hasOmniRoute,
         fallbackEnabled: settings.fallbackEnabled,
       );
       for (final id in plan.engineOrder) {
@@ -150,6 +179,8 @@ class EngineCoordinator {
             add(worker());
           case 'cobalt':
             add(cobalt());
+          case 'omniroute':
+            add(omniRoute());
           case 'local':
             add(local());
         }
@@ -164,12 +195,15 @@ class EngineCoordinator {
           add(worker());
         case MediaEngineMode.cobalt:
           add(cobalt());
+        case MediaEngineMode.omniroute:
+          add(omniRoute());
         case MediaEngineMode.auto:
           break;
       }
       if (settings.fallbackEnabled && mode != MediaEngineMode.demo) {
         if (mode != MediaEngineMode.worker) add(worker());
         if (mode != MediaEngineMode.cobalt) add(cobalt());
+        if (mode != MediaEngineMode.omniroute) add(omniRoute());
         if (mode != MediaEngineMode.local) add(local());
       }
     }
