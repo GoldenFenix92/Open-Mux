@@ -109,7 +109,8 @@ class OmniRouteMediaEngineAdapter implements MediaEngineAdapter {
       }
       if (decoded is! Map) {
         yield const ProcessingFailed(
-          message: 'La API de OmniRoute devolvió una respuesta de trabajo inválida.',
+          message:
+              'La API de OmniRoute devolvió una respuesta de trabajo inválida.',
         );
         return;
       }
@@ -129,7 +130,8 @@ class OmniRouteMediaEngineAdapter implements MediaEngineAdapter {
         status: ProcessingTaskStatus.analyzing,
         progress: initialProgress,
         message:
-            initialMessage ?? 'Trabajo aceptado por OmniRoute; analizando contenido…',
+            initialMessage ??
+            'Trabajo aceptado por OmniRoute; analizando contenido…',
       );
 
       while (true) {
@@ -153,13 +155,16 @@ class OmniRouteMediaEngineAdapter implements MediaEngineAdapter {
         }
         if (statusBody is! Map) {
           yield const ProcessingFailed(
-            message: 'La API de OmniRoute devolvió un estado de trabajo inválido.',
+            message:
+                'La API de OmniRoute devolvió un estado de trabajo inválido.',
           );
           return;
         }
 
         final data = Map<String, dynamic>.from(statusBody);
-        final rawStatus = (data['status'] as String? ?? '').trim().toLowerCase();
+        final rawStatus = (data['status'] as String? ?? '')
+            .trim()
+            .toLowerCase();
         final progress = _readProgress(data['progress']) ?? 0.0;
         final message = _readMessage(data['message']);
 
@@ -194,8 +199,8 @@ class OmniRouteMediaEngineAdapter implements MediaEngineAdapter {
             yield ProcessingFailed(
               message:
                   _readErrorDetail(data['error']) ??
-                      message ??
-                      'OmniRoute reportó un error al procesar la tarea.',
+                  message ??
+                  'OmniRoute reportó un error al procesar la tarea.',
             );
             return;
           case 'cancelled':
@@ -273,7 +278,9 @@ class OmniRouteMediaEngineAdapter implements MediaEngineAdapter {
       return jsonDecode(raw);
     } on FormatException {
       if (_isSuccess(response.statusCode)) {
-        throw const EngineException('La API de OmniRoute devolvió JSON inválido.');
+        throw const EngineException(
+          'La API de OmniRoute devolvió JSON inválido.',
+        );
       }
       return raw;
     }
@@ -281,7 +288,8 @@ class OmniRouteMediaEngineAdapter implements MediaEngineAdapter {
 
   static String _errorMessage(Object? decoded, int statusCode) {
     if (decoded is Map) {
-      final message = _readErrorDetail(decoded['error']) ??
+      final message =
+          _readErrorDetail(decoded['error']) ??
           _readMessage(decoded['message']) ??
           _readMessage(decoded['detail']);
       if (message != null) return message;
@@ -317,7 +325,8 @@ class OmniRouteMediaEngineAdapter implements MediaEngineAdapter {
   }
 
   String _resolveOutputLocation(Map<String, dynamic> data, String jobId) {
-    final raw = _readMessage(data['output_url']) ??
+    final raw =
+        _readMessage(data['output_url']) ??
         _readMessage(data['output_location']);
     if (raw == null) return 'omniroute://jobs/$jobId';
     final parsed = Uri.tryParse(raw);

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Open Mux
+GenericName=Media Downloader & Converter
+Comment=Herramienta open source para inspeccionar, descargar y convertir contenido multimedia
+Exec=open_mux %U
+Icon=open_mux
+Terminal=false
+Categories=AudioVideo;Video;Network;Utility;
+Keywords=video;audio;ffmpeg;yt-dlp;converter;downloader;
+StartupWMClass=dev.openmux.open_mux

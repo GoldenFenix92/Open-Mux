@@ -92,11 +92,9 @@ class MediaMetadata {
   /// Códec dominante del formato de video de mayor calidad, si se conoce.
   final String? originalCodec;
 
-  int? get resolvedWidth =>
-      originalWidth ?? _largestVideoFormat()?.width;
+  int? get resolvedWidth => originalWidth ?? _largestVideoFormat()?.width;
 
-  int? get resolvedHeight =>
-      originalHeight ?? _largestVideoFormat()?.height;
+  int? get resolvedHeight => originalHeight ?? _largestVideoFormat()?.height;
 
   int? get resolvedFps {
     if (originalFps != null && originalFps! > 0) return originalFps;

@@ -93,8 +93,6 @@ class BatchUrlParser {
     if (path.length > 1 && path.endsWith('/')) {
       path = path.substring(0, path.length - 1);
     }
-    return normalized
-        .replace(path: path.isEmpty ? '/' : path)
-        .toString();
+    return normalized.replace(path: path.isEmpty ? '/' : path).toString();
   }
 }

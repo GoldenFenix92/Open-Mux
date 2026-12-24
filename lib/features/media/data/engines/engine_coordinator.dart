@@ -54,19 +54,22 @@ class EngineCoordinator {
        _isWeb = isWeb ?? kIsWeb,
        _isMobile = isMobile,
        _strategyPolicy = strategyPolicy {
-    _workerFactory = workerFactory ??
+    _workerFactory =
+        workerFactory ??
         ((uri, token) => HttpWorkerMediaEngineAdapter(
           baseUri: uri,
           client: _httpClient,
           apiToken: token,
         ));
-    _cobaltFactory = cobaltFactory ??
+    _cobaltFactory =
+        cobaltFactory ??
         ((uri, token) => CobaltMediaEngineAdapter(
           baseUri: uri,
           client: _httpClient,
           apiToken: token,
         ));
-    _omniRouteFactory = omniRouteFactory ??
+    _omniRouteFactory =
+        omniRouteFactory ??
         ((uri, token) => OmniRouteMediaEngineAdapter(
           baseUri: uri,
           client: _httpClient,

@@ -109,7 +109,8 @@ abstract final class OutputCatalog {
     QualityOption(
       id: id480p,
       label: '480p',
-      description: 'Resolución SD+ (854×480). Bajo consumo, adecuada para equipos modestos.',
+      description:
+          'Resolución SD+ (854×480). Bajo consumo, adecuada para equipos modestos.',
       dimension: QualityDimension.videoResolution,
       width: 854,
       height: 480,
@@ -117,7 +118,8 @@ abstract final class OutputCatalog {
     QualityOption(
       id: id720p,
       label: '720p',
-      description: 'Alta definición estándar (1280×720). Buen equilibrio entre calidad y rendimiento.',
+      description:
+          'Alta definición estándar (1280×720). Buen equilibrio entre calidad y rendimiento.',
       dimension: QualityDimension.videoResolution,
       width: 1280,
       height: 720,
@@ -125,7 +127,8 @@ abstract final class OutputCatalog {
     QualityOption(
       id: id1080p,
       label: '1080p',
-      description: 'Full HD (1920×1080). Buena relación calidad/tamaño para la mayoría de pantallas.',
+      description:
+          'Full HD (1920×1080). Buena relación calidad/tamaño para la mayoría de pantallas.',
       dimension: QualityDimension.videoResolution,
       width: 1920,
       height: 1080,
@@ -133,7 +136,8 @@ abstract final class OutputCatalog {
     QualityOption(
       id: id1440p,
       label: '1440p (2K)',
-      description: 'Quad HD (2560×1440). Resolución alta con mayor exigencia de cómputo y memoria.',
+      description:
+          'Quad HD (2560×1440). Resolución alta con mayor exigencia de cómputo y memoria.',
       dimension: QualityDimension.videoResolution,
       width: 2560,
       height: 1440,
@@ -141,7 +145,8 @@ abstract final class OutputCatalog {
     QualityOption(
       id: id2160p,
       label: '2160p (4K)',
-      description: 'Ultra HD (3840×2160). Calidad exigente que requiere hardware potente y bastante memoria.',
+      description:
+          'Ultra HD (3840×2160). Calidad exigente que requiere hardware potente y bastante memoria.',
       dimension: QualityDimension.videoResolution,
       width: 3840,
       height: 2160,
@@ -149,7 +154,8 @@ abstract final class OutputCatalog {
     QualityOption(
       id: id4320p,
       label: '4320p (8K)',
-      description: 'Calidad extrema (7680×4320). Pensada para equipos de gama alta y flujos de trabajo dedicados.',
+      description:
+          'Calidad extrema (7680×4320). Pensada para equipos de gama alta y flujos de trabajo dedicados.',
       dimension: QualityDimension.videoResolution,
       width: 7680,
       height: 4320,
@@ -160,21 +166,24 @@ abstract final class OutputCatalog {
     QualityOption(
       id: id30fps,
       label: '30 fps',
-      description: 'Tasa estándar (30 fps): menor carga de codificación por segundo.',
+      description:
+          'Tasa estándar (30 fps): menor carga de codificación por segundo.',
       dimension: QualityDimension.frameRate,
       fps: 30,
     ),
     QualityOption(
       id: id60fps,
       label: '60 fps',
-      description: 'Tasa fluida (60 fps): duplica el trabajo de codificación y renderizado.',
+      description:
+          'Tasa fluida (60 fps): duplica el trabajo de codificación y renderizado.',
       dimension: QualityDimension.frameRate,
       fps: 60,
     ),
     QualityOption(
       id: id120fps,
       label: '120 fps',
-      description: 'Tasa extrema (120 fps): pensada para hardware de gama alta y contenido de alto movimiento.',
+      description:
+          'Tasa extrema (120 fps): pensada para hardware de gama alta y contenido de alto movimiento.',
       dimension: QualityDimension.frameRate,
       fps: 120,
     ),
@@ -211,14 +220,16 @@ abstract final class OutputCatalog {
     QualityOption(
       id: id128kbps,
       label: '128 kbps',
-      description: '128 kbps: calidad estándar y bajo consumo; adecuada para voz o notas de audio.',
+      description:
+          '128 kbps: calidad estándar y bajo consumo; adecuada para voz o notas de audio.',
       dimension: QualityDimension.audioBitrate,
       bitrateKbps: 128,
     ),
     QualityOption(
       id: id192kbps,
       label: '192 kbps',
-      description: '192 kbps: equilibrio entre calidad y tamaño; recomendada para uso general.',
+      description:
+          '192 kbps: equilibrio entre calidad y tamaño; recomendada para uso general.',
       dimension: QualityDimension.audioBitrate,
       bitrateKbps: 192,
     ),
@@ -232,7 +243,8 @@ abstract final class OutputCatalog {
     QualityOption(
       id: id320kbps,
       label: '320 kbps',
-      description: '320 kbps: máxima calidad; mayor carga de CPU durante la codificación.',
+      description:
+          '320 kbps: máxima calidad; mayor carga de CPU durante la codificación.',
       dimension: QualityDimension.audioBitrate,
       bitrateKbps: 320,
     ),

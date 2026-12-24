@@ -36,7 +36,10 @@ sealed class ExportConfiguration {
   /// Reconstruye una configuración persistida o recibida por JSON.
   static ExportConfiguration fromJson(Map<String, dynamic> json) {
     final kind = (json['kind'] as String? ?? '').toLowerCase();
-    if (kind == 'audio' || kind == 'audio_mp3' || kind == 'audio_m4a' || kind == 'audio_opus') {
+    if (kind == 'audio' ||
+        kind == 'audio_mp3' ||
+        kind == 'audio_m4a' ||
+        kind == 'audio_opus') {
       final rawFormat = (json['format'] as String?)?.toLowerCase();
       final format = switch (rawFormat) {
         'm4a' => AudioFormat.m4a,
@@ -55,7 +58,8 @@ sealed class ExportConfiguration {
     final container = _parseContainer(json['container'] as String?);
     final codec = _parseCodec(json['video_codec'] as String?, container);
     final height = (json['height'] as num?)?.round() ?? 720;
-    final resolutionId = (json['resolution'] as String?)?.trim().isNotEmpty == true
+    final resolutionId =
+        (json['resolution'] as String?)?.trim().isNotEmpty == true
         ? json['resolution'] as String
         : _resolutionIdForHeight(height);
     final resolution = OutputCatalog.resolutions.firstWhere(
@@ -70,7 +74,9 @@ sealed class ExportConfiguration {
       (option) => option.fps == fps,
       orElse: () => OutputCatalog.frameRates.first,
     );
-    final orientation = OutputOrientationX.fromId(json['orientation'] as String?);
+    final orientation = OutputOrientationX.fromId(
+      json['orientation'] as String?,
+    );
     return VideoExportConfiguration(
       container: container,
       codec: codec,
@@ -145,8 +151,7 @@ final class VideoExportConfiguration extends ExportConfiguration {
   }
 
   /// Explica la transformación de orientación aplicada al renderizar.
-  String get orientationEffect =>
-      orientation.effectFor(detectedOrientation);
+  String get orientationEffect => orientation.effectFor(detectedOrientation);
 
   @override
   ExportKind get kind => ExportKind.video;
@@ -215,15 +220,35 @@ typedef Mp3ExportConfiguration = AudioExportConfiguration;
 /// Convierte un título arbitrario en una base de nombre de archivo segura.
 String sanitizeFileBaseName(String title) {
   const replacements = <String, String>{
-    'á': 'a', 'à': 'a', 'ä': 'a', 'â': 'a', 'ã': 'a',
-    'é': 'e', 'è': 'e', 'ë': 'e', 'ê': 'e',
-    'í': 'i', 'ì': 'i', 'ï': 'i', 'î': 'i',
-    'ó': 'o', 'ò': 'o', 'ö': 'o', 'ô': 'o', 'õ': 'o',
-    'ú': 'u', 'ù': 'u', 'ü': 'u', 'û': 'u',
-    'ñ': 'n', 'ç': 'c',
+    'á': 'a',
+    'à': 'a',
+    'ä': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ë': 'e',
+    'ê': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'ï': 'i',
+    'î': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ö': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'ü': 'u',
+    'û': 'u',
+    'ñ': 'n',
+    'ç': 'c',
   };
   var normalized = title.toLowerCase();
-  replacements.forEach((from, to) => normalized = normalized.replaceAll(from, to));
+  replacements.forEach(
+    (from, to) => normalized = normalized.replaceAll(from, to),
+  );
   normalized = normalized
       .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
       .replaceAll(RegExp(r'^_+|_+$'), '');

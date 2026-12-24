@@ -197,7 +197,9 @@ class _ActionFeedbackBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isError = error != null;
-    final background = isError ? scheme.errorContainer : scheme.secondaryContainer;
+    final background = isError
+        ? scheme.errorContainer
+        : scheme.secondaryContainer;
     final foreground = isError
         ? scheme.onErrorContainer
         : scheme.onSecondaryContainer;

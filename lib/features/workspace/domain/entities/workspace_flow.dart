@@ -63,28 +63,22 @@ class WorkspaceFlowState {
     fallbackMessage: null,
   );
 
-  WorkspaceFlowState inspectionFailed(String error) => copyWith(
-    stage: WorkspaceFlowStage.failed,
-    lastError: error,
-  );
+  WorkspaceFlowState inspectionFailed(String error) =>
+      copyWith(stage: WorkspaceFlowStage.failed, lastError: error);
 
   WorkspaceFlowState fallbackRequired(String message) => copyWith(
     stage: WorkspaceFlowStage.engineFallback,
     fallbackMessage: message,
   );
 
-  WorkspaceFlowState fallbackResolved() => copyWith(
-    stage: WorkspaceFlowStage.presetReady,
-    fallbackMessage: null,
-  );
+  WorkspaceFlowState fallbackResolved() =>
+      copyWith(stage: WorkspaceFlowStage.presetReady, fallbackMessage: null);
 
   WorkspaceFlowState enqueued() =>
       copyWith(stage: WorkspaceFlowStage.queued, lastError: null);
 
-  WorkspaceFlowState taskFailed(String error) => copyWith(
-    stage: WorkspaceFlowStage.failed,
-    lastError: error,
-  );
+  WorkspaceFlowState taskFailed(String error) =>
+      copyWith(stage: WorkspaceFlowStage.failed, lastError: error);
 
   WorkspaceFlowState reset() => const WorkspaceFlowState();
 

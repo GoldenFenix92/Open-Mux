@@ -27,50 +27,62 @@ void main() {
   }
 
   group('Inicialización y hardware', () {
-    test('initialize carga perfil, matriz y valores por defecto seguros (Web)', () async {
-      final backend = FakeMediaBackend();
-      final controller = buildController(
-        profile: webProfile(HardwareCapabilityLevel.high),
-        backend: backend,
-        isWeb: true,
-      );
-      addTearDown(controller.dispose);
+    test(
+      'initialize carga perfil, matriz y valores por defecto seguros (Web)',
+      () async {
+        final backend = FakeMediaBackend();
+        final controller = buildController(
+          profile: webProfile(HardwareCapabilityLevel.high),
+          backend: backend,
+          isWeb: true,
+        );
+        addTearDown(controller.dispose);
 
-      expect(controller.isHardwareInitialized, isFalse);
-      expect(controller.qualityMatrix, isNull);
-      expect(controller.startBlockedReason, contains('diagnóstico'));
+        expect(controller.isHardwareInitialized, isFalse);
+        expect(controller.qualityMatrix, isNull);
+        expect(controller.startBlockedReason, contains('diagnóstico'));
 
-      await controller.initialize();
+        await controller.initialize();
 
-      expect(controller.isHardwareInitialized, isTrue);
-      expect(controller.isLoadingHardware, isFalse);
-      expect(controller.hardwareError, isNull);
-      expect(controller.hardwareProfile, isNotNull);
-      expect(controller.qualityMatrix, isNotNull);
-      expect(controller.isWeb, isTrue);
+        expect(controller.isHardwareInitialized, isTrue);
+        expect(controller.isLoadingHardware, isFalse);
+        expect(controller.hardwareError, isNull);
+        expect(controller.hardwareProfile, isNotNull);
+        expect(controller.qualityMatrix, isNotNull);
+        expect(controller.isWeb, isTrue);
 
-      // Defaults seguros: MP4, 720p (1080p advierte en Web), 30 fps, 192 kbps.
-      expect(controller.exportKind, ExportKind.video);
-      expect(controller.selectedContainer?.option.id, OutputCatalog.idMp4);
-      expect(controller.selectedResolution?.option.id, OutputCatalog.id720p);
-      expect(controller.selectedFrameRate?.option.id, OutputCatalog.id30fps);
-      expect(controller.selectedMp3Bitrate?.option.id, OutputCatalog.id192kbps);
-      expect(controller.activeWarnings, isEmpty);
-      expect(controller.requiresWarningConfirmation, isFalse);
-    });
+        // Defaults seguros: MP4, 720p (1080p advierte en Web), 30 fps, 192 kbps.
+        expect(controller.exportKind, ExportKind.video);
+        expect(controller.selectedContainer?.option.id, OutputCatalog.idMp4);
+        expect(controller.selectedResolution?.option.id, OutputCatalog.id720p);
+        expect(controller.selectedFrameRate?.option.id, OutputCatalog.id30fps);
+        expect(
+          controller.selectedMp3Bitrate?.option.id,
+          OutputCatalog.id192kbps,
+        );
+        expect(controller.activeWarnings, isEmpty);
+        expect(controller.requiresWarningConfirmation, isFalse);
+      },
+    );
 
-    test('perfil IO extremo elige 1080p como valor seguro por defecto', () async {
-      final controller = buildController(
-        profile: ioProfile(HardwareCapabilityLevel.extreme),
-        backend: FakeMediaBackend(),
-      );
-      addTearDown(controller.dispose);
-      await controller.initialize();
+    test(
+      'perfil IO extremo elige 1080p como valor seguro por defecto',
+      () async {
+        final controller = buildController(
+          profile: ioProfile(HardwareCapabilityLevel.extreme),
+          backend: FakeMediaBackend(),
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
 
-      expect(controller.selectedResolution?.option.id, OutputCatalog.id1080p);
-      expect(controller.selectedFrameRate?.option.id, OutputCatalog.id30fps);
-      expect(controller.selectedMp3Bitrate?.option.id, OutputCatalog.id192kbps);
-    });
+        expect(controller.selectedResolution?.option.id, OutputCatalog.id1080p);
+        expect(controller.selectedFrameRate?.option.id, OutputCatalog.id30fps);
+        expect(
+          controller.selectedMp3Bitrate?.option.id,
+          OutputCatalog.id192kbps,
+        );
+      },
+    );
 
     test('perfil IO bajo evita opciones con advertencia por defecto', () async {
       final controller = buildController(
@@ -86,24 +98,27 @@ void main() {
       expect(controller.activeWarnings, isEmpty);
     });
 
-    test('initialize es idempotente y refreshHardware vuelve a analizar', () async {
-      final service = FixedHardwareService(
-        ioProfile(HardwareCapabilityLevel.medium),
-      );
-      final controller = WorkspaceController(
-        hardwareService: service,
-        backend: FakeMediaBackend(),
-      );
-      addTearDown(controller.dispose);
+    test(
+      'initialize es idempotente y refreshHardware vuelve a analizar',
+      () async {
+        final service = FixedHardwareService(
+          ioProfile(HardwareCapabilityLevel.medium),
+        );
+        final controller = WorkspaceController(
+          hardwareService: service,
+          backend: FakeMediaBackend(),
+        );
+        addTearDown(controller.dispose);
 
-      await controller.initialize();
-      await controller.initialize();
-      expect(service.analyzeCalls, 1);
+        await controller.initialize();
+        await controller.initialize();
+        expect(service.analyzeCalls, 1);
 
-      await controller.refreshHardware();
-      expect(service.analyzeCalls, 2);
-      expect(controller.isHardwareInitialized, isTrue);
-    });
+        await controller.refreshHardware();
+        expect(service.analyzeCalls, 2);
+        expect(controller.isHardwareInitialized, isTrue);
+      },
+    );
 
     test('propaga errores del servicio de hardware de forma legible', () async {
       final service = FixedHardwareService(
@@ -117,7 +132,10 @@ void main() {
 
       await controller.initialize();
 
-      expect(controller.hardwareError, 'No se pudo leer la memoria del sistema');
+      expect(
+        controller.hardwareError,
+        'No se pudo leer la memoria del sistema',
+      );
       expect(controller.hardwareProfile, isNull);
       expect(controller.qualityMatrix, isNull);
       expect(controller.isLoadingHardware, isFalse);
@@ -126,25 +144,28 @@ void main() {
   });
 
   group('URL y metadatos', () {
-    test('rechaza URLs vacías o con esquema no permitido sin llamar al backend', () async {
-      final backend = FakeMediaBackend();
-      final controller = buildController(
-        profile: ioProfile(HardwareCapabilityLevel.high),
-        backend: backend,
-      );
-      addTearDown(controller.dispose);
-      await controller.initialize();
+    test(
+      'rechaza URLs vacías o con esquema no permitido sin llamar al backend',
+      () async {
+        final backend = FakeMediaBackend();
+        final controller = buildController(
+          profile: ioProfile(HardwareCapabilityLevel.high),
+          backend: backend,
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
 
-      await controller.inspectUrl('   ');
-      expect(controller.inspectionError, contains('Ingresa un enlace'));
-      expect(controller.metadata, isNull);
-      expect(controller.isInspecting, isFalse);
+        await controller.inspectUrl('   ');
+        expect(controller.inspectionError, contains('Ingresa un enlace'));
+        expect(controller.metadata, isNull);
+        expect(controller.isInspecting, isFalse);
 
-      await controller.inspectUrl('ftp://example.com/archivo');
-      expect(controller.inspectionError, contains('http'));
-      expect(controller.metadata, isNull);
-      expect(backend.requests, isEmpty);
-    });
+        await controller.inspectUrl('ftp://example.com/archivo');
+        expect(controller.inspectionError, contains('http'));
+        expect(controller.metadata, isNull);
+        expect(backend.requests, isEmpty);
+      },
+    );
 
     test('inspecciona una URL válida y habilita el inicio', () async {
       final backend = FakeMediaBackend();
@@ -183,32 +204,33 @@ void main() {
       expect(controller.startBlockedReason, contains('Inspecciona'));
     });
 
-    test('ignora respuestas obsoletas si la URL cambia durante la inspección', () async {
-      final backend = FakeMediaBackend();
-      final completer = Completer<MediaMetadata>();
-      backend.inspectCompleter = completer;
-      final controller = buildController(
-        profile: ioProfile(HardwareCapabilityLevel.high),
-        backend: backend,
-      );
-      addTearDown(controller.dispose);
-      await controller.initialize();
+    test(
+      'ignora respuestas obsoletas si la URL cambia durante la inspección',
+      () async {
+        final backend = FakeMediaBackend();
+        final completer = Completer<MediaMetadata>();
+        backend.inspectCompleter = completer;
+        final controller = buildController(
+          profile: ioProfile(HardwareCapabilityLevel.high),
+          backend: backend,
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
 
-      final pending = controller.inspectUrl('https://example.com/primera');
-      expect(controller.isInspecting, isTrue);
+        final pending = controller.inspectUrl('https://example.com/primera');
+        expect(controller.isInspecting, isTrue);
 
-      controller.updateUrlDraft('https://example.com/segunda');
-      expect(controller.isInspecting, isFalse);
+        controller.updateUrlDraft('https://example.com/segunda');
+        expect(controller.isInspecting, isFalse);
 
-      completer.complete(
-        const MediaMetadata(title: 'Respuesta obsoleta'),
-      );
-      await pending;
+        completer.complete(const MediaMetadata(title: 'Respuesta obsoleta'));
+        await pending;
 
-      expect(controller.metadata, isNull);
-      expect(controller.inspectionError, isNull);
-      expect(controller.canStartProcessing, isFalse);
-    });
+        expect(controller.metadata, isNull);
+        expect(controller.inspectionError, isNull);
+        expect(controller.canStartProcessing, isFalse);
+      },
+    );
 
     test('clearInspection limpia metadatos, error y borrador', () async {
       final controller = buildController(
@@ -229,135 +251,156 @@ void main() {
   });
 
   group('Selección, advertencias Web y confirmación', () {
-    test('seleccionar 1080p en Web activa la advertencia y bloquea el inicio', () async {
-      final backend = FakeMediaBackend();
-      final controller = buildController(
-        profile: webProfile(HardwareCapabilityLevel.high),
-        backend: backend,
-        isWeb: true,
-      );
-      addTearDown(controller.dispose);
-      await controller.initialize();
-      await controller.inspectUrl('https://example.com/video');
+    test(
+      'seleccionar 1080p en Web activa la advertencia y bloquea el inicio',
+      () async {
+        final backend = FakeMediaBackend();
+        final controller = buildController(
+          profile: webProfile(HardwareCapabilityLevel.high),
+          backend: backend,
+          isWeb: true,
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
+        await controller.inspectUrl('https://example.com/video');
 
-      expect(controller.canStartProcessing, isTrue);
-      controller.selectResolution(OutputCatalog.id1080p);
+        expect(controller.canStartProcessing, isTrue);
+        controller.selectResolution(OutputCatalog.id1080p);
 
-      expect(controller.activeWarnings, hasLength(1));
-      expect(controller.activeWarnings.single.optionId, OutputCatalog.id1080p);
-      expect(controller.activeWarnings.single.title, contains('1080p'));
-      expect(controller.activeWarnings.single.reason, contains('navegador'));
-      expect(controller.requiresWarningConfirmation, isTrue);
-      expect(controller.canStartProcessing, isFalse);
-      expect(
-        controller.startBlockedReason,
-        contains('alerta de calidad'),
-      );
+        expect(controller.activeWarnings, hasLength(1));
+        expect(
+          controller.activeWarnings.single.optionId,
+          OutputCatalog.id1080p,
+        );
+        expect(controller.activeWarnings.single.title, contains('1080p'));
+        expect(controller.activeWarnings.single.reason, contains('navegador'));
+        expect(controller.requiresWarningConfirmation, isTrue);
+        expect(controller.canStartProcessing, isFalse);
+        expect(controller.startBlockedReason, contains('alerta de calidad'));
 
-      expect(controller.startProcessing(), isFalse);
-      expect(controller.tasks, isEmpty);
-      expect(controller.actionError, contains('alerta de calidad'));
-      expect(backend.requests, isEmpty);
-    });
+        expect(controller.startProcessing(), isFalse);
+        expect(controller.tasks, isEmpty);
+        expect(controller.actionError, contains('alerta de calidad'));
+        expect(backend.requests, isEmpty);
+      },
+    );
 
-    test('la confirmación habilita el inicio y se reinicia al cambiar la selección', () async {
-      final backend = FakeMediaBackend();
-      final controller = buildController(
-        profile: webProfile(HardwareCapabilityLevel.high),
-        backend: backend,
-        isWeb: true,
-      );
-      addTearDown(controller.dispose);
-      await controller.initialize();
-      await controller.inspectUrl('https://example.com/video');
+    test(
+      'la confirmación habilita el inicio y se reinicia al cambiar la selección',
+      () async {
+        final backend = FakeMediaBackend();
+        final controller = buildController(
+          profile: webProfile(HardwareCapabilityLevel.high),
+          backend: backend,
+          isWeb: true,
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
+        await controller.inspectUrl('https://example.com/video');
 
-      controller.selectResolution(OutputCatalog.id1080p);
-      controller.setWarningAcknowledged(true);
-      expect(controller.warningAcknowledged, isTrue);
-      expect(controller.requiresWarningConfirmation, isFalse);
-      expect(controller.canStartProcessing, isTrue);
+        controller.selectResolution(OutputCatalog.id1080p);
+        controller.setWarningAcknowledged(true);
+        expect(controller.warningAcknowledged, isTrue);
+        expect(controller.requiresWarningConfirmation, isFalse);
+        expect(controller.canStartProcessing, isTrue);
 
-      controller.setWarningAcknowledged(false);
-      expect(controller.requiresWarningConfirmation, isTrue);
-      expect(controller.canStartProcessing, isFalse);
+        controller.setWarningAcknowledged(false);
+        expect(controller.requiresWarningConfirmation, isTrue);
+        expect(controller.canStartProcessing, isFalse);
 
-      controller.setWarningAcknowledged(true);
-      controller.selectFrameRate(OutputCatalog.id60fps);
-      expect(controller.warningAcknowledged, isFalse);
-      expect(controller.activeWarnings, hasLength(2));
-      expect(controller.canStartProcessing, isFalse);
+        controller.setWarningAcknowledged(true);
+        controller.selectFrameRate(OutputCatalog.id60fps);
+        expect(controller.warningAcknowledged, isFalse);
+        expect(controller.activeWarnings, hasLength(2));
+        expect(controller.canStartProcessing, isFalse);
 
-      // Volver a una opción sin advertencia limpia la alerta.
-      controller.selectFrameRate(OutputCatalog.id30fps);
-      controller.selectResolution(OutputCatalog.id720p);
-      expect(controller.activeWarnings, isEmpty);
-      expect(controller.requiresWarningConfirmation, isFalse);
-    });
+        // Volver a una opción sin advertencia limpia la alerta.
+        controller.selectFrameRate(OutputCatalog.id30fps);
+        controller.selectResolution(OutputCatalog.id720p);
+        expect(controller.activeWarnings, isEmpty);
+        expect(controller.requiresWarningConfirmation, isFalse);
+      },
+    );
 
-    test('no se pueden seleccionar opciones bloqueadas o inexistentes', () async {
-      final controller = buildController(
-        profile: webProfile(HardwareCapabilityLevel.medium),
-        backend: FakeMediaBackend(),
-        isWeb: true,
-      );
-      addTearDown(controller.dispose);
-      await controller.initialize();
+    test(
+      'no se pueden seleccionar opciones bloqueadas o inexistentes',
+      () async {
+        final controller = buildController(
+          profile: webProfile(HardwareCapabilityLevel.medium),
+          backend: FakeMediaBackend(),
+          isWeb: true,
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
 
-      final initialResolution = controller.selectedResolution?.option.id;
-      controller.selectResolution(OutputCatalog.id4320p);
-      expect(controller.selectedResolution?.option.id, initialResolution);
+        final initialResolution = controller.selectedResolution?.option.id;
+        controller.selectResolution(OutputCatalog.id4320p);
+        expect(controller.selectedResolution?.option.id, initialResolution);
 
-      controller.selectFrameRate(OutputCatalog.id120fps);
-      expect(controller.selectedFrameRate?.option.id, OutputCatalog.id30fps);
+        controller.selectFrameRate(OutputCatalog.id120fps);
+        expect(controller.selectedFrameRate?.option.id, OutputCatalog.id30fps);
 
-      controller.selectVideoContainer('inexistente');
-      expect(controller.selectedContainer?.option.id, OutputCatalog.idMp4);
+        controller.selectVideoContainer('inexistente');
+        expect(controller.selectedContainer?.option.id, OutputCatalog.idMp4);
 
-      controller.selectMp3Bitrate(OutputCatalog.id256kbps);
-      expect(controller.selectedMp3Bitrate?.option.id, OutputCatalog.id256kbps);
-    });
+        controller.selectMp3Bitrate(OutputCatalog.id256kbps);
+        expect(
+          controller.selectedMp3Bitrate?.option.id,
+          OutputCatalog.id256kbps,
+        );
+      },
+    );
 
-    test('cambiar a MP3 usa solo la advertencia del bitrate seleccionado', () async {
-      final backend = FakeMediaBackend();
-      final controller = buildController(
-        profile: webProfile(HardwareCapabilityLevel.high),
-        backend: backend,
-        isWeb: true,
-      );
-      addTearDown(controller.dispose);
-      await controller.initialize();
-      await controller.inspectUrl('https://example.com/video');
+    test(
+      'cambiar a MP3 usa solo la advertencia del bitrate seleccionado',
+      () async {
+        final backend = FakeMediaBackend();
+        final controller = buildController(
+          profile: webProfile(HardwareCapabilityLevel.high),
+          backend: backend,
+          isWeb: true,
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
+        await controller.inspectUrl('https://example.com/video');
 
-      controller.selectResolution(OutputCatalog.id1080p);
-      controller.setWarningAcknowledged(true);
+        controller.selectResolution(OutputCatalog.id1080p);
+        controller.setWarningAcknowledged(true);
 
-      controller.selectExportKind(ExportKind.audioMp3);
-      expect(controller.warningAcknowledged, isFalse);
-      expect(controller.activeWarnings, isEmpty);
-      expect(controller.canStartProcessing, isTrue);
+        controller.selectExportKind(ExportKind.audioMp3);
+        expect(controller.warningAcknowledged, isFalse);
+        expect(controller.activeWarnings, isEmpty);
+        expect(controller.canStartProcessing, isTrue);
 
-      controller.selectMp3Bitrate(OutputCatalog.id320kbps);
-      expect(controller.activeWarnings, hasLength(1));
-      expect(controller.activeWarnings.single.optionId, OutputCatalog.id320kbps);
-      expect(controller.warningAcknowledged, isFalse);
+        controller.selectMp3Bitrate(OutputCatalog.id320kbps);
+        expect(controller.activeWarnings, hasLength(1));
+        expect(
+          controller.activeWarnings.single.optionId,
+          OutputCatalog.id320kbps,
+        );
+        expect(controller.warningAcknowledged, isFalse);
 
-      controller.selectMp3Bitrate(OutputCatalog.id256kbps);
-      expect(controller.activeWarnings, isEmpty);
-      expect(controller.canStartProcessing, isTrue);
-    });
+        controller.selectMp3Bitrate(OutputCatalog.id256kbps);
+        expect(controller.activeWarnings, isEmpty);
+        expect(controller.canStartProcessing, isTrue);
+      },
+    );
 
-    test('aceptar la confirmación sin advertencias activas no tiene efecto', () async {
-      final controller = buildController(
-        profile: webProfile(HardwareCapabilityLevel.high),
-        backend: FakeMediaBackend(),
-        isWeb: true,
-      );
-      addTearDown(controller.dispose);
-      await controller.initialize();
+    test(
+      'aceptar la confirmación sin advertencias activas no tiene efecto',
+      () async {
+        final controller = buildController(
+          profile: webProfile(HardwareCapabilityLevel.high),
+          backend: FakeMediaBackend(),
+          isWeb: true,
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
 
-      controller.setWarningAcknowledged(true);
-      expect(controller.warningAcknowledged, isFalse);
-    });
+        controller.setWarningAcknowledged(true);
+        expect(controller.warningAcknowledged, isFalse);
+      },
+    );
   });
 
   group('Inicio y seguimiento de tareas', () {
@@ -398,52 +441,62 @@ void main() {
       expect(controller.canStartProcessing, isFalse);
     });
 
-    test('inicia una tarea MP3 con bitrate seleccionado y completa el ciclo', () async {
-      final backend = FakeMediaBackend();
-      final controller = buildController(
-        profile: ioProfile(HardwareCapabilityLevel.high),
-        backend: backend,
-      );
-      addTearDown(controller.dispose);
-      await controller.initialize();
-      await controller.inspectUrl('https://example.com/video');
+    test(
+      'inicia una tarea MP3 con bitrate seleccionado y completa el ciclo',
+      () async {
+        final backend = FakeMediaBackend();
+        final controller = buildController(
+          profile: ioProfile(HardwareCapabilityLevel.high),
+          backend: backend,
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
+        await controller.inspectUrl('https://example.com/video');
 
-      controller.selectExportKind(ExportKind.audioMp3);
-      controller.selectMp3Bitrate(OutputCatalog.id320kbps);
-      expect(controller.startProcessing(), isTrue);
+        controller.selectExportKind(ExportKind.audioMp3);
+        controller.selectMp3Bitrate(OutputCatalog.id320kbps);
+        expect(controller.startProcessing(), isTrue);
 
-      final request = backend.requests.single;
-      expect(request.export, isA<Mp3ExportConfiguration>());
-      expect((request.export as Mp3ExportConfiguration).bitrateKbps, 320);
-      expect(request.toJson()['output_filename'], 'contenido_de_prueba_320kbps.mp3');
+        final request = backend.requests.single;
+        expect(request.export, isA<Mp3ExportConfiguration>());
+        expect((request.export as Mp3ExportConfiguration).bitrateKbps, 320);
+        expect(
+          request.toJson()['output_filename'],
+          'contenido_de_prueba_320kbps.mp3',
+        );
 
-      final stream = backend.controllers.single;
-      stream.add(
-        const ProcessingProgress(
-          status: ProcessingTaskStatus.processing,
-          progress: 0.5,
-          message: 'Convirtiendo a MP3…',
-        ),
-      );
-      await pumpEventQueue();
-      expect(controller.tasks.single.status, ProcessingTaskStatus.processing);
-      expect(controller.tasks.single.progressPercent, 50);
-      expect(controller.tasks.single.statusMessage, 'Convirtiendo a MP3…');
+        final stream = backend.controllers.single;
+        stream.add(
+          const ProcessingProgress(
+            status: ProcessingTaskStatus.processing,
+            progress: 0.5,
+            message: 'Convirtiendo a MP3…',
+          ),
+        );
+        await pumpEventQueue();
+        expect(controller.tasks.single.status, ProcessingTaskStatus.processing);
+        expect(controller.tasks.single.progressPercent, 50);
+        expect(controller.tasks.single.statusMessage, 'Convirtiendo a MP3…');
 
-      stream.add(const ProcessingCompleted(outputLocation: 'https://cdn.example.com/out.mp3'));
-      await pumpEventQueue();
-      final done = controller.tasks.single;
-      expect(done.status, ProcessingTaskStatus.completed);
-      expect(done.progress, 1);
-      expect(done.progressPercent, 100);
-      expect(done.outputLocation, 'https://cdn.example.com/out.mp3');
-      expect(controller.activeTaskCount, 0);
+        stream.add(
+          const ProcessingCompleted(
+            outputLocation: 'https://cdn.example.com/out.mp3',
+          ),
+        );
+        await pumpEventQueue();
+        final done = controller.tasks.single;
+        expect(done.status, ProcessingTaskStatus.completed);
+        expect(done.progress, 1);
+        expect(done.progressPercent, 100);
+        expect(done.outputLocation, 'https://cdn.example.com/out.mp3');
+        expect(controller.activeTaskCount, 0);
 
-      // Eventos tardíos se ignoran en estados terminales.
-      stream.add(const ProcessingFailed(message: 'Tarde'));
-      await pumpEventQueue();
-      expect(controller.tasks.single.status, ProcessingTaskStatus.completed);
-    });
+        // Eventos tardíos se ignoran en estados terminales.
+        stream.add(const ProcessingFailed(message: 'Tarde'));
+        await pumpEventQueue();
+        expect(controller.tasks.single.status, ProcessingTaskStatus.completed);
+      },
+    );
 
     test('registra errores legibles cuando el backend falla', () async {
       final backend = FakeMediaBackend();
@@ -510,28 +563,31 @@ void main() {
       expect(task.errorMessage, contains('sin completar'));
     });
 
-    test('cancelar una tarea activa la marca como cancelada y avisa al backend', () async {
-      final backend = FakeMediaBackend();
-      final controller = buildController(
-        profile: ioProfile(HardwareCapabilityLevel.high),
-        backend: backend,
-      );
-      addTearDown(controller.dispose);
-      await controller.initialize();
-      await controller.inspectUrl('https://example.com/video');
-      controller.startProcessing();
-      final taskId = controller.tasks.single.id;
+    test(
+      'cancelar una tarea activa la marca como cancelada y avisa al backend',
+      () async {
+        final backend = FakeMediaBackend();
+        final controller = buildController(
+          profile: ioProfile(HardwareCapabilityLevel.high),
+          backend: backend,
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize();
+        await controller.inspectUrl('https://example.com/video');
+        controller.startProcessing();
+        final taskId = controller.tasks.single.id;
 
-      await controller.cancelTask(taskId);
+        await controller.cancelTask(taskId);
 
-      expect(controller.tasks.single.status, ProcessingTaskStatus.cancelled);
-      expect(controller.tasks.single.statusMessage, contains('usuario'));
-      expect(backend.cancelledTaskIds, <String>[taskId]);
+        expect(controller.tasks.single.status, ProcessingTaskStatus.cancelled);
+        expect(controller.tasks.single.statusMessage, contains('usuario'));
+        expect(backend.cancelledTaskIds, <String>[taskId]);
 
-      // Cancelar una tarea terminal no hace nada.
-      await controller.cancelTask(taskId);
-      expect(backend.cancelledTaskIds, hasLength(1));
-    });
+        // Cancelar una tarea terminal no hace nada.
+        await controller.cancelTask(taskId);
+        expect(backend.cancelledTaskIds, hasLength(1));
+      },
+    );
 
     test('quitar y limpiar tareas terminales conserva las activas', () async {
       final backend = FakeMediaBackend();

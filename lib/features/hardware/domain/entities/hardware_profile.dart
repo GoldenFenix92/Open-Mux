@@ -100,11 +100,13 @@ class HardwareProfile {
     return '$totalText totales · ${_formatGiB(available)} disponibles';
   }
 
-  bool supportsVideoCodec(String id) =>
-      supportedVideoCodecs.any((codec) => codec.toLowerCase() == id.toLowerCase());
+  bool supportsVideoCodec(String id) => supportedVideoCodecs.any(
+    (codec) => codec.toLowerCase() == id.toLowerCase(),
+  );
 
-  bool supportsAudioCodec(String id) =>
-      supportedAudioCodecs.any((codec) => codec.toLowerCase() == id.toLowerCase());
+  bool supportsAudioCodec(String id) => supportedAudioCodecs.any(
+    (codec) => codec.toLowerCase() == id.toLowerCase(),
+  );
 
   /// Recomendaciones técnicas de códec según el perfil detectado.
   List<String> get codecRecommendations => <String>[

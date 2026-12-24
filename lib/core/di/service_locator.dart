@@ -23,6 +23,8 @@ import '../../platform/process/process_runner.dart';
 import '../../platform/share/share_gateway.dart';
 import '../../platform/share/share_intent_gateway.dart';
 import '../config/app_config.dart';
+import '../security/integrity_verification_service.dart';
+import '../theme/theme_config_service.dart';
 
 /// Instancia global de `get_it` usada como contenedor de dependencias.
 final GetIt getIt = GetIt.instance;
@@ -46,6 +48,8 @@ class AppDependencies {
     required this.dependencyService,
     required this.settingsRepository,
     required this.taskRepository,
+    required this.themeController,
+    required this.integrityService,
   });
 
   final AppConfig config;
@@ -64,6 +68,8 @@ class AppDependencies {
   final DependencyService dependencyService;
   final SettingsRepository settingsRepository;
   final TaskRepository taskRepository;
+  final ThemeController themeController;
+  final IntegrityVerificationService integrityService;
 }
 
 /// Construye e inyecta todas las dependencias de Open Mux.
@@ -90,13 +96,13 @@ Future<AppDependencies> setupServiceLocator({
   final notifications = createNotificationGateway();
   final shareIntent = createShareIntentGateway();
   final share = createShareGateway();
-  final hardware =
-      createHardwareCapabilityService(processRunner: runner);
+  final hardware = createHardwareCapabilityService(processRunner: runner);
   final dependencies = createDependencyService(runner);
   final settingsRepository = SharedPreferencesSettingsRepository(prefs);
   final taskRepository = SharedPreferencesTaskRepository(prefs);
 
-  final resolvedIsMobile = !resolvedIsWeb &&
+  final resolvedIsMobile =
+      !resolvedIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
   final coordinator = EngineCoordinator(
@@ -137,6 +143,9 @@ Future<AppDependencies> setupServiceLocator({
     initialSettings: initialSettings,
     onSettingsChanged: workspaceController.applySettings,
   );
+  final themeService = ThemeConfigService(prefs);
+  final themeController = ThemeController(service: themeService);
+  final integrityService = IntegrityVerificationService(prefs);
 
   getIt
     ..registerSingleton<AppConfig>(resolvedConfig)
@@ -152,7 +161,10 @@ Future<AppDependencies> setupServiceLocator({
     ..registerSingleton<TaskRepository>(taskRepository)
     ..registerSingleton<EngineCoordinator>(coordinator)
     ..registerSingleton<WorkspaceController>(workspaceController)
-    ..registerSingleton<SettingsController>(settingsController);
+    ..registerSingleton<SettingsController>(settingsController)
+    ..registerSingleton<ThemeConfigService>(themeService)
+    ..registerSingleton<ThemeController>(themeController)
+    ..registerSingleton<IntegrityVerificationService>(integrityService);
 
   return AppDependencies(
     config: resolvedConfig,
@@ -171,5 +183,7 @@ Future<AppDependencies> setupServiceLocator({
     dependencyService: dependencies,
     settingsRepository: settingsRepository,
     taskRepository: taskRepository,
+    themeController: themeController,
+    integrityService: integrityService,
   );
 }

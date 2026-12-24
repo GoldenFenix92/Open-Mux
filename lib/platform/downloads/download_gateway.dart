@@ -7,4 +7,5 @@ import 'download_gateway_base.dart';
 
 export 'download_gateway_base.dart';
 
-DownloadGateway createDownloadGateway() => implementation.createDownloadGateway();
+DownloadGateway createDownloadGateway() =>
+    implementation.createDownloadGateway();

@@ -13,7 +13,11 @@ class FallbackMediaEngineAdapter implements MediaEngineAdapter {
   FallbackMediaEngineAdapter(List<MediaEngineAdapter> engines)
     : engines = List<MediaEngineAdapter>.unmodifiable(engines) {
     if (engines.isEmpty) {
-      throw ArgumentError.value(engines, 'engines', 'Debe haber al menos un motor.');
+      throw ArgumentError.value(
+        engines,
+        'engines',
+        'Debe haber al menos un motor.',
+      );
     }
   }
 
@@ -33,16 +37,24 @@ class FallbackMediaEngineAdapter implements MediaEngineAdapter {
 
   @override
   EngineCapabilities get capabilities => EngineCapabilities(
-    supportsInspection: engines.any((engine) => engine.capabilities.supportsInspection),
-    supportsProcessing: engines.any((engine) => engine.capabilities.supportsProcessing),
-    supportsCancellation: engines.any((engine) => engine.capabilities.supportsCancellation),
-    supportsDependencyUpdate:
-        engines.any((engine) => engine.capabilities.supportsDependencyUpdate),
+    supportsInspection: engines.any(
+      (engine) => engine.capabilities.supportsInspection,
+    ),
+    supportsProcessing: engines.any(
+      (engine) => engine.capabilities.supportsProcessing,
+    ),
+    supportsCancellation: engines.any(
+      (engine) => engine.capabilities.supportsCancellation,
+    ),
+    supportsDependencyUpdate: engines.any(
+      (engine) => engine.capabilities.supportsDependencyUpdate,
+    ),
     runsLocally: engines.any((engine) => engine.capabilities.runsLocally),
   );
 
   /// Etiqueta compacta de la cadena para ajustes/diagnóstico.
-  String get chainDescription => engines.map((engine) => engine.name).join(' → ');
+  String get chainDescription =>
+      engines.map((engine) => engine.name).join(' → ');
 
   @override
   Future<MediaMetadata> inspect(Uri source) async {
@@ -51,7 +63,9 @@ class FallbackMediaEngineAdapter implements MediaEngineAdapter {
       try {
         return await engine.inspect(source);
       } catch (error) {
-        failures.add('${engine.name}: ${error is EngineException ? error.message : error}');
+        failures.add(
+          '${engine.name}: ${error is EngineException ? error.message : error}',
+        );
       }
     }
     throw EngineException(

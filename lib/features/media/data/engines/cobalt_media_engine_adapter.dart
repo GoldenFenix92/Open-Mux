@@ -53,7 +53,8 @@ class CobaltMediaEngineAdapter implements MediaEngineAdapter {
   Map<String, String> get _headers => <String, String>{
     'Accept': 'application/json',
     'Content-Type': 'application/json',
-    if (apiToken.trim().isNotEmpty) 'Authorization': 'Api-Key ${apiToken.trim()}',
+    if (apiToken.trim().isNotEmpty)
+      'Authorization': 'Api-Key ${apiToken.trim()}',
   };
 
   @override
@@ -62,7 +63,9 @@ class CobaltMediaEngineAdapter implements MediaEngineAdapter {
         ? Uri.decodeComponent(source.pathSegments.last)
         : '';
     final slug = lastSegment.replaceAll(RegExp(r'[-_+]+'), ' ').trim();
-    final title = slug.isEmpty ? 'Contenido de ${source.host}' : _capitalize(slug);
+    final title = slug.isEmpty
+        ? 'Contenido de ${source.host}'
+        : _capitalize(slug);
     return MediaMetadata(
       title: title,
       author: null,
@@ -146,7 +149,8 @@ class CobaltMediaEngineAdapter implements MediaEngineAdapter {
         );
         return;
       }
-      final rawUrl = _readString(data['url']) ??
+      final rawUrl =
+          _readString(data['url']) ??
           _readString(data['tunnel']) ??
           _readString(data['audio']);
       if (rawUrl == null) {
@@ -245,8 +249,10 @@ class CobaltMediaEngineAdapter implements MediaEngineAdapter {
       'error.api.link.missing': 'Falta el enlace en la petición a Cobalt.',
       'error.api.link.no_audio':
           'El contenido no tiene pista de audio para extraer.',
-      'error.api.rate_limit': 'Se alcanzó el límite de peticiones de la instancia Cobalt.',
-      'error.api.auth.key.missing': 'La instancia Cobalt requiere un token (Api-Key).',
+      'error.api.rate_limit':
+          'Se alcanzó el límite de peticiones de la instancia Cobalt.',
+      'error.api.auth.key.missing':
+          'La instancia Cobalt requiere un token (Api-Key).',
       'error.api.auth.key.invalid': 'El token de Cobalt no es válido.',
       'error.api.fetch.tunnel': 'Cobalt no pudo crear el túnel de descarga.',
     };

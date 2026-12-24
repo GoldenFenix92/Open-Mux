@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../workspace/presentation/state/workspace_controller.dart';
+
 /// Alerta reutilizable de calidad de renderizado.
 ///
 /// Cuando [isWeb] es `true` muestra el aviso específico para navegadores y
@@ -166,7 +167,11 @@ class RenderQualityAlert extends StatelessWidget {
                 children: <Widget>[
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Icon(Icons.arrow_right_rounded, size: 18, color: foreground),
+                    child: Icon(
+                      Icons.arrow_right_rounded,
+                      size: 18,
+                      color: foreground,
+                    ),
                   ),
                   Expanded(
                     child: Text(

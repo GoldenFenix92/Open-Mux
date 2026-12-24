@@ -113,9 +113,7 @@ void main() {
     final coordinator = _coordinator(isMobile: true);
     final ids = _engineIds(
       coordinator,
-      const AppSettings(
-        workerBaseUrl: 'https://worker.example.com',
-      ),
+      const AppSettings(workerBaseUrl: 'https://worker.example.com'),
     );
     expect(ids, <String>['worker']);
     expect(ids, isNot(contains('local')));

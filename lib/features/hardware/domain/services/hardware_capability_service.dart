@@ -1,4 +1,5 @@
 import '../entities/hardware_profile.dart';
+
 /// Contrato común para analizar el hardware disponible en cada entorno.
 ///
 /// Las implementaciones concretas se seleccionan por importación condicional

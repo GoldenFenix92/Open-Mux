@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/hardware_profile.dart';
+
 /// Insignia del nivel de capacidad de hardware calculado.
 class CapabilityLevelBadge extends StatelessWidget {
   const CapabilityLevelBadge({
@@ -52,8 +53,11 @@ class CapabilityLevelBadge extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             showPrefix ? 'Capacidad ${level.label}' : level.label,
-            style: (large ? theme.textTheme.labelLarge : theme.textTheme.labelSmall)
-                ?.copyWith(color: foreground, fontWeight: FontWeight.w800),
+            style:
+                (large
+                        ? theme.textTheme.labelLarge
+                        : theme.textTheme.labelSmall)
+                    ?.copyWith(color: foreground, fontWeight: FontWeight.w800),
           ),
         ],
       ),

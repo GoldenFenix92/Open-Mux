@@ -35,8 +35,7 @@ class OutputQualityMatrix {
 
   EvaluatedQualityOption? frameRateById(String id) => _find(frameRates, id);
 
-  EvaluatedQualityOption? audioFormatById(String id) =>
-      _find(audioFormats, id);
+  EvaluatedQualityOption? audioFormatById(String id) => _find(audioFormats, id);
 
   EvaluatedQualityOption? audioBitrateById(String id) =>
       _find(audioBitrates, id);
@@ -44,8 +43,7 @@ class OutputQualityMatrix {
   /// Alias histórico para el bitrate de audio (originalmente solo MP3).
   List<EvaluatedQualityOption> get mp3Bitrates => audioBitrates;
 
-  EvaluatedQualityOption? mp3BitrateById(String id) =>
-      audioBitrateById(id);
+  EvaluatedQualityOption? mp3BitrateById(String id) => audioBitrateById(id);
 
   /// Todas las opciones evaluadas, agrupadas por dimensión.
   List<EvaluatedQualityOption> get allOptions => <EvaluatedQualityOption>[

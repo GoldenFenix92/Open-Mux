@@ -33,14 +33,16 @@ HardwareProfile ioProfile(
   int? totalMemoryMb,
   int? availableMemoryMb,
 }) {
-  final cores = cpuCores ??
+  final cores =
+      cpuCores ??
       switch (level) {
         HardwareCapabilityLevel.low => 2,
         HardwareCapabilityLevel.medium => 4,
         HardwareCapabilityLevel.high => 8,
         HardwareCapabilityLevel.extreme => 16,
       };
-  final total = totalMemoryMb ??
+  final total =
+      totalMemoryMb ??
       switch (level) {
         HardwareCapabilityLevel.low => 4096,
         HardwareCapabilityLevel.medium => 8192,
@@ -53,7 +55,9 @@ HardwareProfile ioProfile(
     cpuCores: cores,
     totalMemoryMb: total,
     availableMemoryMb: availableMemoryMb ?? (total ~/ 2),
-    operatingSystem: kind == HardwarePlatformKind.mobile ? 'android' : 'windows',
+    operatingSystem: kind == HardwarePlatformKind.mobile
+        ? 'android'
+        : 'windows',
     architecture: 'x64',
   );
 }
@@ -225,15 +229,14 @@ class FakeDependencyInstaller implements DependencyInstaller {
       );
     }
     if (failOnInstall) {
-      return DependencyInstallResult(
-        success: false,
-        message: failureMessage,
-      );
+      return DependencyInstallResult(success: false, message: failureMessage);
     }
     installed.addAll(dependencyIds);
     onProgress?.call(
       DependencyInstallProgress(
-        dependencyId: dependencyIds.isEmpty ? 'dependencies' : dependencyIds.last,
+        dependencyId: dependencyIds.isEmpty
+            ? 'dependencies'
+            : dependencyIds.last,
         phase: DependencyInstallPhase.completed,
         fraction: 1,
         message: 'Dependencias instaladas y verificadas.',
@@ -243,8 +246,7 @@ class FakeDependencyInstaller implements DependencyInstaller {
       success: true,
       message: 'Dependencias instaladas y verificadas.',
       installedPaths: <String, String>{
-        for (final id in dependencyIds)
-          id: 'C:/datos-openmux/bin/$id',
+        for (final id in dependencyIds) id: 'C:/datos-openmux/bin/$id',
       },
     );
   }

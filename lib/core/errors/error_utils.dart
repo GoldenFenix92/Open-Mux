@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../features/media/domain/errors/engine_exception.dart';
+
 /// Convierte cualquier error en un mensaje legible para el usuario.
 String describeError(Object error) {
   if (error is BackendException) return error.message;
@@ -9,7 +10,10 @@ String describeError(Object error) {
   }
   final raw = error.toString().trim();
   final cleaned = raw
-      .replaceFirst(RegExp(r'^(Exception|Error|StateError|FormatException):\s*'), '')
+      .replaceFirst(
+        RegExp(r'^(Exception|Error|StateError|FormatException):\s*'),
+        '',
+      )
       .trim();
   return cleaned.isEmpty
       ? 'Ocurrió un error inesperado. Inténtalo de nuevo.'

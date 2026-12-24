@@ -198,7 +198,9 @@ class WebHardwareCapabilityService implements HardwareCapabilityService {
                   samplerate: 48000,
                 ),
               );
-        final info = await navigator.mediaCapabilities.decodingInfo(config).toDart;
+        final info = await navigator.mediaCapabilities
+            .decodingInfo(config)
+            .toDart;
         return info.supported;
       } catch (_) {
         return null;

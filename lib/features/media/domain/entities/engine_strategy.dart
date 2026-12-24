@@ -63,7 +63,8 @@ class EngineStrategyPolicy {
     ];
     final canUseLocal = platform == EnginePlatform.desktop;
     final canInstall = platform == EnginePlatform.desktop;
-    final remoteFirst = platform != EnginePlatform.desktop || remotes.isNotEmpty;
+    final remoteFirst =
+        platform != EnginePlatform.desktop || remotes.isNotEmpty;
     var order = <String>[
       if (remoteFirst) ...remotes,
       if (canUseLocal) 'local',

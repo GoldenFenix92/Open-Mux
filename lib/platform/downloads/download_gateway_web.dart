@@ -50,9 +50,7 @@ class WebDownloadGateway implements DownloadGateway {
   }
 
   @override
-  Future<DownloadResult> downloadFromUrl(
-    DownloadFromUrlRequest request,
-  ) async {
+  Future<DownloadResult> downloadFromUrl(DownloadFromUrlRequest request) async {
     try {
       // En Web no se puede elegir la ubicación de guardado; el navegador
       // decide dónde guardar la descarga.
@@ -61,8 +59,7 @@ class WebDownloadGateway implements DownloadGateway {
         final response = await client
             .get(request.url)
             .timeout(const Duration(minutes: 5));
-        if (response.statusCode < 200 ||
-            response.statusCode >= 300) {
+        if (response.statusCode < 200 || response.statusCode >= 300) {
           return DownloadResult(
             success: false,
             message:

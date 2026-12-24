@@ -83,7 +83,9 @@ class IoProcessRunner implements ProcessRunner {
     }
     final finder = Platform.isWindows ? 'where' : 'which';
     try {
-      final result = await run(finder, <String>[trimmed], timeout: const Duration(seconds: 5));
+      final result = await run(finder, <String>[
+        trimmed,
+      ], timeout: const Duration(seconds: 5));
       return result.isSuccess && result.stdout.trim().isNotEmpty;
     } catch (_) {
       return false;
@@ -143,7 +145,8 @@ class _IoProcessSession implements ProcessSession {
           .transform(const LineSplitter())
           .listen(
             (line) => _lines.add(ProcessLine(line)),
-            onError: (Object error) => _lines.add(ProcessLine('$error', isError: true)),
+            onError: (Object error) =>
+                _lines.add(ProcessLine('$error', isError: true)),
           );
       process.stderr
           .transform(utf8.decoder)

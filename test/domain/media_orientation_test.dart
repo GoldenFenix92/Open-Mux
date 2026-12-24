@@ -23,7 +23,10 @@ void main() {
       expect(DetectedOrientation.portrait.aspectLabel, '9:16');
       expect(OutputOrientation.landscape.label, contains('Horizontal'));
       expect(OutputOrientationX.fromId('portrait'), OutputOrientation.portrait);
-      expect(OutputOrientationX.fromId('desconocida'), OutputOrientation.original);
+      expect(
+        OutputOrientationX.fromId('desconocida'),
+        OutputOrientation.original,
+      );
     });
   });
 
@@ -53,7 +56,10 @@ void main() {
         sourceWidth: 1080,
         sourceHeight: 1920,
       );
-      expect(portraitToLandscape.detectedOrientation, DetectedOrientation.portrait);
+      expect(
+        portraitToLandscape.detectedOrientation,
+        DetectedOrientation.portrait,
+      );
       expect(portraitToLandscape.appliesPadding, isTrue);
       expect(portraitToLandscape.orientationEffect, contains('relleno (pad)'));
       expect(portraitToLandscape.summary, contains('Horizontal'));
@@ -91,9 +97,9 @@ void main() {
       expect(json['source_width'], 1920);
       expect(json['source_height'], 1080);
 
-      final restored = ExportConfiguration.fromJson(
-        Map<String, dynamic>.from(json),
-      ) as VideoExportConfiguration;
+      final restored =
+          ExportConfiguration.fromJson(Map<String, dynamic>.from(json))
+              as VideoExportConfiguration;
       expect(restored.orientation, OutputOrientation.portrait);
       expect(restored.sourceWidth, 1920);
       expect(restored.sourceHeight, 1080);

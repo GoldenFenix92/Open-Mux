@@ -13,11 +13,14 @@ Future<void> main() async {
   // El análisis de hardware y la carga de la cola son asíncronos; la UI
   // muestra su estado de carga mientras tanto.
   unawaited(dependencies.workspaceController.initialize());
+  unawaited(dependencies.integrityService.verifyOnStartupIfNeeded());
 
   runApp(
     OpenMuxApp(
       controller: dependencies.workspaceController,
       settingsController: dependencies.settingsController,
+      themeController: dependencies.themeController,
+      integrityService: dependencies.integrityService,
     ),
   );
 }

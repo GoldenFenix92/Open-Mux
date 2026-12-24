@@ -63,7 +63,8 @@ class SettingsState {
           ? this.dependencies
           : dependencies as DependencyReport?,
       dependenciesChecked: dependenciesChecked ?? this.dependenciesChecked,
-      isLoadingDependencies: isLoadingDependencies ?? this.isLoadingDependencies,
+      isLoadingDependencies:
+          isLoadingDependencies ?? this.isLoadingDependencies,
       dependencyError: identical(dependencyError, _unset)
           ? this.dependencyError
           : dependencyError as String?,
@@ -115,7 +116,8 @@ class SettingsController extends StateNotifier<SettingsState> {
       _emit(
         state.copyWith(
           isSaving: false,
-          message: 'No se pudieron guardar los ajustes: ${describeError(error)}',
+          message:
+              'No se pudieron guardar los ajustes: ${describeError(error)}',
         ),
       );
     }
@@ -175,10 +177,7 @@ class SettingsController extends StateNotifier<SettingsState> {
       final result = await _dependencyService.updateExtractor();
       if (_disposed) return;
       _emit(
-        state.copyWith(
-          isUpdatingExtractor: false,
-          message: result.message,
-        ),
+        state.copyWith(isUpdatingExtractor: false, message: result.message),
       );
       if (result.success) {
         await refreshDependencies();
@@ -188,7 +187,8 @@ class SettingsController extends StateNotifier<SettingsState> {
       _emit(
         state.copyWith(
           isUpdatingExtractor: false,
-          message: 'No se pudo actualizar el extractor: ${describeError(error)}',
+          message:
+              'No se pudo actualizar el extractor: ${describeError(error)}',
         ),
       );
     }

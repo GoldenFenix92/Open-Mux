@@ -113,7 +113,8 @@ class QualityMatrixBuilder {
     switch (option.videoCodec!) {
       case VideoCodec.h264:
         final missing =
-            profile.codecsProbed && !profile.supportsVideoCodec(OutputCatalog.idH264);
+            profile.codecsProbed &&
+            !profile.supportsVideoCodec(OutputCatalog.idH264);
         return _evaluate(
           option: option,
           profile: profile,
@@ -130,7 +131,8 @@ class QualityMatrixBuilder {
         );
       case VideoCodec.vp9:
         final missing =
-            profile.codecsProbed && !profile.supportsVideoCodec(OutputCatalog.idVp9);
+            profile.codecsProbed &&
+            !profile.supportsVideoCodec(OutputCatalog.idVp9);
         return _evaluate(
           option: option,
           profile: profile,
@@ -151,7 +153,8 @@ class QualityMatrixBuilder {
         );
       case VideoCodec.av1:
         final missing =
-            profile.codecsProbed && !profile.supportsVideoCodec(OutputCatalog.idAv1);
+            profile.codecsProbed &&
+            !profile.supportsVideoCodec(OutputCatalog.idAv1);
         return _evaluate(
           option: option,
           profile: profile,
@@ -235,7 +238,8 @@ class QualityMatrixBuilder {
         minNoWarning: extreme,
         webMinEnabled: high,
         webAlwaysWarning: true,
-        baseReason: 'Quad HD (2560×1440), pensado para pantallas grandes y contenido detallado.',
+        baseReason:
+            'Quad HD (2560×1440), pensado para pantallas grandes y contenido detallado.',
         codecNote: codecNote,
         warningReason:
             '2K requiere capacidad alta sostenida; en un perfil alto el proceso puede tardar bastante y usar varios GB de memoria.',
@@ -249,7 +253,8 @@ class QualityMatrixBuilder {
         minNoWarning: extreme,
         webMinEnabled: high,
         webAlwaysWarning: true,
-        baseReason: 'Ultra HD (3840×2160), una calidad exigente para contenido de alta definición.',
+        baseReason:
+            'Ultra HD (3840×2160), una calidad exigente para contenido de alta definición.',
         codecNote: codecNote,
         warningReason:
             '4K UHD es una calidad exigente: usa mucha memoria y CPU; en un perfil alto conviene supervisar el proceso y evitar tareas simultáneas.',
@@ -270,7 +275,9 @@ class QualityMatrixBuilder {
         warningReason:
             '8K es una calidad extrema: incluso en un perfil alto puede tardar mucho y consumir toda la memoria disponible.',
       ),
-      _ => throw StateError('Resolución no registrada en el catálogo: ${option.id}'),
+      _ => throw StateError(
+        'Resolución no registrada en el catálogo: ${option.id}',
+      ),
     };
   }
 
@@ -344,7 +351,8 @@ class QualityMatrixBuilder {
 
     switch (option.audioFormat!) {
       case AudioFormat.mp3:
-        final missingMp3 = profile.codecsProbed &&
+        final missingMp3 =
+            profile.codecsProbed &&
             !profile.supportsAudioCodec(OutputCatalog.idMp3);
         return _evaluate(
           option: option,
@@ -361,7 +369,8 @@ class QualityMatrixBuilder {
               'MP3 (libmp3lame): CBR 128–320 kbps; máxima compatibilidad en reproductores, coches y dispositivos antiguos.',
         );
       case AudioFormat.m4a:
-        final missingM4a = profile.codecsProbed &&
+        final missingM4a =
+            profile.codecsProbed &&
             !profile.supportsAudioCodec(OutputCatalog.idM4a) &&
             !profile.supportsAudioCodec('aac');
         return _evaluate(
@@ -379,7 +388,8 @@ class QualityMatrixBuilder {
               'M4A/AAC: buena eficiencia y compatibilidad en Apple y navegadores; 192–256 kbps suele ser suficiente.',
         );
       case AudioFormat.opus:
-        final missing = profile.codecsProbed &&
+        final missing =
+            profile.codecsProbed &&
             !profile.supportsAudioCodec(OutputCatalog.idOpus);
         return _evaluate(
           option: option,
@@ -484,7 +494,9 @@ class QualityMatrixBuilder {
     }
 
     final requiredLevel = isWeb ? (webMinEnabled ?? minEnabled) : minEnabled;
-    final profileText = isWeb ? 'perfil web ${level.label}' : 'perfil ${level.label}';
+    final profileText = isWeb
+        ? 'perfil web ${level.label}'
+        : 'perfil ${level.label}';
 
     if (!level.isAtLeast(requiredLevel)) {
       final environment = isWeb
@@ -503,13 +515,16 @@ class QualityMatrixBuilder {
     final warningThreshold = isWeb
         ? (webMinNoWarning ?? minNoWarning)
         : minNoWarning;
-    final requiresWarning = forceWarning ||
+    final requiresWarning =
+        forceWarning ||
         (isWeb && webAlwaysWarning) ||
         !level.isAtLeast(warningThreshold);
 
     if (requiresWarning) {
       final specificReason = isWeb
-          ? (forceWarning ? webWarningReason ?? warningReason : webWarningReason ?? warningReason)
+          ? (forceWarning
+                ? webWarningReason ?? warningReason
+                : webWarningReason ?? warningReason)
           : warningReason;
       final detail = specificReason ?? baseReason;
       final intro = isWeb

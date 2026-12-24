@@ -149,12 +149,16 @@ class SmartPresetBuilder {
           .where((item) => (item.option.height ?? 0) <= sourceHeight)
           .toList();
       if (notAbove.isNotEmpty) {
-        notAbove.sort((a, b) => (b.option.height ?? 0).compareTo(a.option.height ?? 0));
+        notAbove.sort(
+          (a, b) => (b.option.height ?? 0).compareTo(a.option.height ?? 0),
+        );
         return notAbove.first;
       }
       // El origen es más pequeño que la opción mínima del catálogo: no escalar
       // si existe una opción razonable; se elige la menor disponible.
-      pool.sort((a, b) => (a.option.height ?? 0).compareTo(b.option.height ?? 0));
+      pool.sort(
+        (a, b) => (a.option.height ?? 0).compareTo(b.option.height ?? 0),
+      );
       return pool.first;
     }
     pool.sort((a, b) => (b.option.height ?? 0).compareTo(a.option.height ?? 0));
@@ -170,7 +174,10 @@ class SmartPresetBuilder {
     final safe = enabled.where((item) => !item.requiresWarning).toList();
     final pool = safe.isNotEmpty ? safe : enabled;
     final notAbove = pool
-        .where((item) => (item.option.fps ?? 0) <= sourceFps && (item.option.fps ?? 0) > 0)
+        .where(
+          (item) =>
+              (item.option.fps ?? 0) <= sourceFps && (item.option.fps ?? 0) > 0,
+        )
         .toList();
     if (notAbove.isNotEmpty) {
       notAbove.sort((a, b) => (b.option.fps ?? 0).compareTo(a.option.fps ?? 0));
@@ -230,16 +237,19 @@ class SmartPresetBuilder {
     if (compatible.isEmpty) return null;
     final preference = switch (videoCodec) {
       VideoCodec.h264 => const <String>[
-          OutputCatalog.idMp4,
-          OutputCatalog.idMkv,
-          OutputCatalog.idMov,
-        ],
-      VideoCodec.vp9 => const <String>[OutputCatalog.idWebm, OutputCatalog.idMkv],
+        OutputCatalog.idMp4,
+        OutputCatalog.idMkv,
+        OutputCatalog.idMov,
+      ],
+      VideoCodec.vp9 => const <String>[
+        OutputCatalog.idWebm,
+        OutputCatalog.idMkv,
+      ],
       VideoCodec.av1 => const <String>[
-          OutputCatalog.idMp4,
-          OutputCatalog.idWebm,
-          OutputCatalog.idMkv,
-        ],
+        OutputCatalog.idMp4,
+        OutputCatalog.idWebm,
+        OutputCatalog.idMkv,
+      ],
     };
     final safe = compatible.where((item) => !item.requiresWarning).toList();
     final pool = safe.isNotEmpty ? safe : compatible;

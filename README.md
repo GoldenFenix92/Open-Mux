@@ -10,16 +10,12 @@ Es una herramienta técnica neutral: no incluye anuncios, rastreadores, marcas
 comerciales de terceros ni funciones de monetización. Funciona en **Web,
 Windows, macOS, Linux, Android e iOS** a partir del mismo código.
 
-> **Estado del backend:** por defecto la app usa un **simulador local (demo)**
-> que permite probar toda la interfaz, la matriz de calidades, la alerta Web y
-> el ciclo de vida de tareas sin descargar ni transcodificar nada. El
-> procesamiento real se delega en un **worker HTTP externo** configurable con
-> `--dart-define=OPEN_MUX_WORKER_URL=...` (ver
-> [docs/WORKER_PROTOCOL.md](docs/WORKER_PROTOCOL.md)), en una instancia
-> autohospedada de **Cobalt** o en el **motor local** de escritorio
-> (`yt-dlp` + `FFmpeg`, con `Deno` opcional). En Web el navegador no puede
-> ejecutar FFmpeg/yt-dlp; por eso el procesamiento real se delega en un
-> worker/Cobalt o en el cliente de escritorio.
+> **Estado del backend:** en escritorio (Windows/Linux/macOS) utiliza el
+> **motor local** (`yt-dlp` + `FFmpeg`, con descarga bajo demanda) o motores
+> remotos configurables (`Worker HTTP`, `Cobalt` u `OmniRoute`). En **Web,
+> Android e iOS** el procesamiento real se realiza mediante un **worker HTTP**
+> (`backend/worker/main.py` o `--dart-define=OPEN_MUX_WORKER_URL=...`, ver
+> [docs/WORKER_PROTOCOL.md](docs/WORKER_PROTOCOL.md)), **Cobalt** u **OmniRoute**.
 
 ## Arquitectura (resumen)
 
@@ -50,9 +46,11 @@ la aplicación. Este aviso aparece en la interfaz y se amplía en
   VP9 y AV1; resoluciones 360p, 480p, 720p, 1080p, 1440p (2K), 2160p (4K) y
   4320p (8K); tasas de 30, 60 y 120 fps.
 - **Extracción de audio**: MP3 CBR a 128/192/256/320 kbps, M4A (AAC) y Opus.
-- **Motores (MediaEngineAdapter):** Demo local, motor local de escritorio
-  (`yt-dlp` + `FFmpeg` + `Deno` opcional), worker HTTP autohospedado (token
-  Bearer), Cobalt autohospedado (Api-Key) y cadena de fallback ordenada.
+- **Modos de interfaz Estándar y Avanzada:** modo **Estándar** predeterminado con selección rápida Video/Audio y configuración automática según el dispositivo; modo **Avanzada** con control completo de códecs, resoluciones, FPS, orientación y lotes.
+- **Temas Material 3 (`ThemeConfigService`):** modos Light y Dark con 4 variantes cada uno, más modo **Personalizado** con editor de colores por elemento, vista previa en vivo y validación de contraste WCAG 2.1.
+- **Motores (`MediaEngineAdapter`) y escritorio (`DesktopPlatformAdapter`):** motor local en Windows/Linux (`WindowsEngineAdapter` / `LinuxEngineAdapter` con `yt-dlp` + `FFmpeg` bajo demanda), worker HTTP autohospedado, Cobalt, OmniRoute y cadena de fallback.
+- **Seguridad y releases:** verificación SHA-256 en el primer arranque y bajo demanda (`Ajustes > Seguridad`), plantilla CI nativa Windows/Linux en `docs/ci/release.yml` (copiar a `.github/workflows/release.yml` con permiso `workflow`), firma Authenticode/GPG opcional y [CHANGELOG.md](CHANGELOG.md). Ver [docs/RELEASE_AND_SECURITY.md](docs/RELEASE_AND_SECURITY.md).
+- **Apoyo voluntario:** botón flotante opcional de PayPal (\$1–\$10 USD o monto personalizado) sin desbloqueo de funciones ni rastreo.
 - **Ajustes > Dependencias:** estado y versión de yt-dlp, FFmpeg y Deno; acción
   de actualizar extractor (`yt-dlp -U`) en escritorio.
 - **Análisis de hardware** (`HardwareCapabilityService`) con adaptadores por

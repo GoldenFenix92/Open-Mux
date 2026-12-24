@@ -58,7 +58,8 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
 
   final Set<String> _cancelledTasks = <String>{};
   final Map<String, ProcessSession> _sessions = <String, ProcessSession>{};
-  final Map<String, ProcessSession> _inspectSessions = <String, ProcessSession>{};
+  final Map<String, ProcessSession> _inspectSessions =
+      <String, ProcessSession>{};
 
   @override
   String get id => 'local';
@@ -84,18 +85,14 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
       );
     }
     final executable = await _resolveExecutable(ytDlpExecutable);
-    final result = await _processRunner.run(
-      executable,
-      <String>[
-        '--dump-single-json',
-        '--no-playlist',
-        '--skip-download',
-        '--no-warnings',
-        '--no-color',
-        source.toString(),
-      ],
-      timeout: const Duration(seconds: 90),
-    );
+    final result = await _processRunner.run(executable, <String>[
+      '--dump-single-json',
+      '--no-playlist',
+      '--skip-download',
+      '--no-warnings',
+      '--no-color',
+      source.toString(),
+    ], timeout: const Duration(seconds: 90));
     if (result.timedOut) {
       throw const EngineException(
         'yt-dlp agotó el tiempo de espera al inspeccionar el enlace.',
@@ -103,7 +100,10 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
       );
     }
     if (result.exitCode != 0) {
-      throw EngineException(_ytDlpError(result), code: 'ytdlp_exit_${result.exitCode}');
+      throw EngineException(
+        _ytDlpError(result),
+        code: 'ytdlp_exit_${result.exitCode}',
+      );
     }
     final stdout = result.stdout.trim();
     if (stdout.isEmpty) {
@@ -144,7 +144,8 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
         final acodec = _asString(format['acodec']);
         final isAudioOnly = vcodec == 'none' && acodec != 'none';
         final note = _asString(format['format_note']);
-        final labelParts = <String>[?note,
+        final labelParts = <String>[
+          ?note,
           if (format['height'] is num) '${(format['height'] as num).round()}p',
           if (extension != null) extension.toUpperCase(),
         ];
@@ -165,7 +166,8 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
         );
       }
     }
-    final title = _asString(json['title']) ??
+    final title =
+        _asString(json['title']) ??
         _asString(json['fulltitle']) ??
         'Contenido sin título';
     final topWidth = _asInt(json['width']);
@@ -177,7 +179,8 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
     final audioTracks = formats.where((format) => format.isAudioOnly).length;
     return MediaMetadata(
       title: title,
-      author: _asString(json['uploader']) ??
+      author:
+          _asString(json['uploader']) ??
           _asString(json['channel']) ??
           _asString(json['creator']),
       sourceUrl: _asString(json['webpage_url']) ?? source.toString(),
@@ -185,7 +188,8 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
           ? null
           : Duration(milliseconds: (durationSeconds * 1000).round()),
       thumbnailUrl: _asString(json['thumbnail']),
-      platform: _asString(json['extractor_key']) ?? _asString(json['extractor']),
+      platform:
+          _asString(json['extractor_key']) ?? _asString(json['extractor']),
       availableFormats: List.unmodifiable(formats),
       originalWidth: topWidth,
       originalHeight: topHeight,
@@ -215,17 +219,22 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
     Directory? tempDir;
     try {
       if (!_processRunner.supportsProcesses) {
-        emit(const ProcessingFailed(
-          message: 'El motor local no puede ejecutar procesos en esta plataforma.',
-          code: 'local_unavailable',
-        ));
+        emit(
+          const ProcessingFailed(
+            message:
+                'El motor local no puede ejecutar procesos en esta plataforma.',
+            code: 'local_unavailable',
+          ),
+        );
         return;
       }
-      emit(const ProcessingProgress(
-        status: ProcessingTaskStatus.analyzing,
-        progress: 0.02,
-        message: 'Resolviendo formato con yt-dlp…',
-      ));
+      emit(
+        const ProcessingProgress(
+          status: ProcessingTaskStatus.analyzing,
+          progress: 0.02,
+          message: 'Resolviendo formato con yt-dlp…',
+        ),
+      );
 
       final fileName = request.resolvedFileName;
       String? outputPath = request.outputPath?.trim();
@@ -240,24 +249,31 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
         }
       }
       if (outputPath == null || outputPath.isEmpty) {
-        emit(const ProcessingFailed(
-          message:
-              'No se pudo resolver la carpeta de descargas para el archivo de salida.',
-          code: 'output_path',
-        ));
+        emit(
+          const ProcessingFailed(
+            message:
+                'No se pudo resolver la carpeta de descargas para el archivo de salida.',
+            code: 'output_path',
+          ),
+        );
         return;
       }
-      tempDir = await Directory.systemTemp.createTemp('openmux_${_safeId(taskId)}_');
+      tempDir = await Directory.systemTemp.createTemp(
+        'openmux_${_safeId(taskId)}_',
+      );
 
       final downloadSucceeded = await _downloadSource(request, tempDir, emit);
       if (!downloadSucceeded) return;
 
       final sourceFile = _findSourceFile(tempDir);
       if (sourceFile == null) {
-        emit(const ProcessingFailed(
-          message: 'yt-dlp terminó sin generar un archivo de origen utilizable.',
-          code: 'source_missing',
-        ));
+        emit(
+          const ProcessingFailed(
+            message:
+                'yt-dlp terminó sin generar un archivo de origen utilizable.',
+            code: 'source_missing',
+          ),
+        );
         return;
       }
 
@@ -337,12 +353,14 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
         return false;
       }
       if (attempt > 1) {
-        emit(ProcessingProgress(
-          status: ProcessingTaskStatus.processing,
-          progress: 0.04,
-          message:
-              'Reintentando descarga con yt-dlp (intento $attempt/$maxAttempts)…',
-        ));
+        emit(
+          ProcessingProgress(
+            status: ProcessingTaskStatus.processing,
+            progress: 0.04,
+            message:
+                'Reintentando descarga con yt-dlp (intento $attempt/$maxAttempts)…',
+          ),
+        );
         await Future<void>.delayed(const Duration(seconds: 2));
         await _clearPartialSource(tempDir);
       }
@@ -360,7 +378,11 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
         final text = line.line.trim();
         if (text.isEmpty) continue;
         if (text.contains('OPENMUX_PROGRESS')) {
-          final payload = text.substring(text.indexOf('OPENMUX_PROGRESS') + 'OPENMUX_PROGRESS'.length).trim();
+          final payload = text
+              .substring(
+                text.indexOf('OPENMUX_PROGRESS') + 'OPENMUX_PROGRESS'.length,
+              )
+              .trim();
           final parts = payload.split('|');
           final percentMatch = RegExp(
             r'([\d.]+)',
@@ -368,11 +390,10 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
           final parsedPercent = percentMatch == null
               ? null
               : double.tryParse(percentMatch.group(1)!);
-          final double? percent = parsedPercent
-              ?.clamp(0.0, 100.0)
-              .toDouble();
+          final double? percent = parsedPercent?.clamp(0.0, 100.0).toDouble();
           if (percent != null &&
-              ((percent - lastReportedPercent).abs() >= 0.4 || percent == 100)) {
+              ((percent - lastReportedPercent).abs() >= 0.4 ||
+                  percent == 100)) {
             lastReportedPercent = percent;
             final speed = parts.length > 1 ? parts[1].trim() : '';
             final eta = parts.length > 2 ? parts[2].trim() : '';
@@ -380,12 +401,14 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
               if (speed.isNotEmpty && speed != 'N/A') speed,
               if (eta.isNotEmpty && eta != 'N/A') 'ETA $eta',
             ].join(' · ');
-            emit(ProcessingProgress(
-              status: ProcessingTaskStatus.processing,
-              progress: (0.04 + (percent / 100) * 0.51).clamp(0.04, 0.55),
-              message:
-                  'Descargando fuente con yt-dlp… ${percent.toStringAsFixed(1)}%${details.isEmpty ? '' : ' · $details'}',
-            ));
+            emit(
+              ProcessingProgress(
+                status: ProcessingTaskStatus.processing,
+                progress: (0.04 + (percent / 100) * 0.51).clamp(0.04, 0.55),
+                message:
+                    'Descargando fuente con yt-dlp… ${percent.toStringAsFixed(1)}%${details.isEmpty ? '' : ' · $details'}',
+              ),
+            );
           }
         } else if (line.isError) {
           errorLines.add(text);
@@ -399,11 +422,13 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
         return false;
       }
       if (exitCode == 0) {
-        emit(ProcessingProgress(
-          status: ProcessingTaskStatus.processing,
-          progress: 0.55,
-          message: 'Descarga completada; preparando transcodificación…',
-        ));
+        emit(
+          ProcessingProgress(
+            status: ProcessingTaskStatus.processing,
+            progress: 0.55,
+            message: 'Descarga completada; preparando transcodificación…',
+          ),
+        );
         return true;
       }
 
@@ -412,20 +437,25 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
           ? 'código de salida $exitCode'
           : errorLines.last;
       if (exitCode == 127) {
-        emit(ProcessingFailed(
-          message:
-              'No se encontró yt-dlp. Descárgalo e instálalo bajo demanda en Open Mux o añádelo al PATH.',
-          code: 'ytdlp_missing',
-        ));
+        emit(
+          ProcessingFailed(
+            message:
+                'No se encontró yt-dlp. Descárgalo e instálalo bajo demanda en Open Mux o añádelo al PATH.',
+            code: 'ytdlp_missing',
+          ),
+        );
         return false;
       }
-      final canRetry = attempt < maxAttempts &&
+      final canRetry =
+          attempt < maxAttempts &&
           _isTransientYtDlpFailure(exitCode, errorText);
       if (!canRetry) {
-        emit(ProcessingFailed(
-          message: 'yt-dlp no pudo descargar el contenido: $detail',
-          code: 'ytdlp_exit_$exitCode',
-        ));
+        emit(
+          ProcessingFailed(
+            message: 'yt-dlp no pudo descargar el contenido: $detail',
+            code: 'ytdlp_exit_$exitCode',
+          ),
+        );
         return false;
       }
     }
@@ -535,8 +565,10 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
             'yuv420p',
           ]);
       }
-      final useOpus = export.container == VideoContainer.webm ||
-          (export.container == VideoContainer.mkv && export.codec == VideoCodec.vp9);
+      final useOpus =
+          export.container == VideoContainer.webm ||
+          (export.container == VideoContainer.mkv &&
+              export.codec == VideoCodec.vp9);
       if (useOpus) {
         args.addAll(<String>['-c:a', 'libopus', '-b:a', '160k']);
       } else {
@@ -564,20 +596,24 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
     }
     args.add(outputPath);
 
-    emit(ProcessingProgress(
-      status: ProcessingTaskStatus.processing,
-      progress: 0.56,
-      message: 'Transcodificando con FFmpeg (${export.summary})…',
-    ));
+    emit(
+      ProcessingProgress(
+        status: ProcessingTaskStatus.processing,
+        progress: 0.56,
+        message: 'Transcodificando con FFmpeg (${export.summary})…',
+      ),
+    );
     final ProcessSession session;
     try {
       final executable = await _resolveExecutable(ffmpegExecutable);
       session = _processRunner.start(executable, args);
     } on ProcessException catch (error) {
-      emit(ProcessingFailed(
-        message: 'No se pudo iniciar FFmpeg: ${error.message}',
-        code: 'ffmpeg_start',
-      ));
+      emit(
+        ProcessingFailed(
+          message: 'No se pudo iniciar FFmpeg: ${error.message}',
+          code: 'ffmpeg_start',
+        ),
+      );
       return false;
     }
     _sessions[taskId] = session;
@@ -593,8 +629,7 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
       }
       final text = line.line.trim();
       if (text.isEmpty) continue;
-      if (text.startsWith('out_time_us=') ||
-          text.startsWith('out_time_ms=')) {
+      if (text.startsWith('out_time_us=') || text.startsWith('out_time_ms=')) {
         final raw = text.substring(text.indexOf('=') + 1);
         final microseconds = int.tryParse(raw);
         if (microseconds == null || microseconds < 0) continue;
@@ -612,12 +647,14 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
           lastFraction = fraction;
           lastEmit = now;
           final progress = 0.56 + fraction * 0.43;
-          emit(ProcessingProgress(
-            status: ProcessingTaskStatus.processing,
-            progress: progress.clamp(0.56, 0.99),
-            message:
-                'Transcodificando con FFmpeg… ${(fraction * 100).toStringAsFixed(1)}%',
-          ));
+          emit(
+            ProcessingProgress(
+              status: ProcessingTaskStatus.processing,
+              progress: progress.clamp(0.56, 0.99),
+              message:
+                  'Transcodificando con FFmpeg… ${(fraction * 100).toStringAsFixed(1)}%',
+            ),
+          );
         }
       } else if (line.isError) {
         errorLines.add(text);
@@ -634,17 +671,21 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
       final detail = errorLines.isEmpty
           ? 'código de salida $exitCode'
           : errorLines.last;
-      emit(ProcessingFailed(
-        message: 'FFmpeg no pudo transcodificar el contenido: $detail',
-        code: 'ffmpeg_exit_$exitCode',
-      ));
+      emit(
+        ProcessingFailed(
+          message: 'FFmpeg no pudo transcodificar el contenido: $detail',
+          code: 'ffmpeg_exit_$exitCode',
+        ),
+      );
       return false;
     }
-    emit(ProcessingProgress(
-      status: ProcessingTaskStatus.processing,
-      progress: 0.995,
-      message: 'Archivo final generado.',
-    ));
+    emit(
+      ProcessingProgress(
+        status: ProcessingTaskStatus.processing,
+        progress: 0.995,
+        message: 'Archivo final generado.',
+      ),
+    );
     return true;
   }
 
@@ -704,7 +745,8 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
     return 'yt-dlp falló con código ${result.exitCode}.';
   }
 
-  static String _safeId(String raw) => raw.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+  static String _safeId(String raw) =>
+      raw.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
 
   static String? _asString(Object? value) {
     if (value is String && value.trim().isNotEmpty) return value.trim();

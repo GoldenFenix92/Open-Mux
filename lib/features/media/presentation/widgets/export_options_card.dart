@@ -66,7 +66,8 @@ class ExportOptionsCard extends StatelessWidget {
                       onSelected: controller.selectVideoContainer,
                     ),
                     _QualityGroup(
-                      title: 'Códec de video (H.264 hasta 1080p · VP9/AV1 para 4K/8K)',
+                      title:
+                          'Códec de video (H.264 hasta 1080p · VP9/AV1 para 4K/8K)',
                       options: matrix.videoCodecs,
                       selected: controller.selectedCodec,
                       recommendedIds: controller.recommendedIds,
@@ -205,7 +206,9 @@ class ExportOptionsCard extends StatelessWidget {
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
                           const SnackBar(
-                            content: Text('Descarga añadida a la cola del motor.'),
+                            content: Text(
+                              'Descarga añadida a la cola del motor.',
+                            ),
                           ),
                         );
                     }
@@ -242,9 +245,7 @@ class ExportOptionsCard extends StatelessWidget {
                       }
                     : null,
                 icon: const Icon(Icons.playlist_play_rounded),
-                label: Text(
-                  'Procesar lote ($batchCount)',
-                ),
+                label: Text('Procesar lote ($batchCount)'),
               ),
           ],
         ),
@@ -555,7 +556,9 @@ class _EngineFallbackPanel extends StatelessWidget {
               if (controller.urlDraft.trim().isNotEmpty)
                 OutlinedButton.icon(
                   key: const ValueKey('retry-inspection-button'),
-                  onPressed: controller.isInspecting || controller.isInstallingDependencies
+                  onPressed:
+                      controller.isInspecting ||
+                          controller.isInstallingDependencies
                       ? null
                       : controller.retryInspection,
                   icon: const Icon(Icons.refresh_rounded),
@@ -657,7 +660,11 @@ class _QualityChoiceChip extends StatelessWidget {
               ),
               const SizedBox(width: 4),
             ] else if (evaluated.requiresWarning) ...<Widget>[
-              Icon(Icons.warning_amber_rounded, size: 15, color: scheme.tertiary),
+              Icon(
+                Icons.warning_amber_rounded,
+                size: 15,
+                color: scheme.tertiary,
+              ),
               const SizedBox(width: 4),
             ],
             if (recommended) ...<Widget>[

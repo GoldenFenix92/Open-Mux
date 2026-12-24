@@ -136,11 +136,7 @@ class HardwareDiagnosticCard extends StatelessWidget {
                 children: <Widget>[
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Icon(
-                      Icons.circle,
-                      size: 5,
-                      color: scheme.primary,
-                    ),
+                    child: Icon(Icons.circle, size: 5, color: scheme.primary),
                   ),
                   const SizedBox(width: 8),
                   Expanded(

@@ -49,14 +49,20 @@ void main() {
     });
 
     test('rechaza URLs sin host válido', () {
-      for (final input in <String>['https://', 'http:///ruta', 'https://?x=1']) {
+      for (final input in <String>[
+        'https://',
+        'http:///ruta',
+        'https://?x=1',
+      ]) {
         final result = validator.validate(input);
         expect(result.isValid, isFalse, reason: input);
       }
     });
 
     test('rechaza credenciales incrustadas', () {
-      final result = validator.validate('https://usuario:clave@example.com/video');
+      final result = validator.validate(
+        'https://usuario:clave@example.com/video',
+      );
       expect(result.isValid, isFalse);
       expect(result.error, contains('credenciales'));
     });

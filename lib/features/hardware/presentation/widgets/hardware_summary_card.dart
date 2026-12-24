@@ -30,7 +30,9 @@ class HardwareSummaryCard extends StatelessWidget {
       leadingIcon: Icons.memory_rounded,
       trailing: IconButton(
         tooltip: 'Volver a analizar',
-        onPressed: controller.isLoadingHardware ? null : controller.refreshHardware,
+        onPressed: controller.isLoadingHardware
+            ? null
+            : controller.refreshHardware,
         icon: controller.isLoadingHardware
             ? const SizedBox(
                 width: 18,
@@ -123,7 +125,8 @@ class HardwareSummaryCard extends StatelessWidget {
           const SizedBox(height: 8),
           _SummaryRow(
             icon: Icons.video_settings_outlined,
-            text: '${profile.mediaCapabilities.length} capacidades de medios detectadas',
+            text:
+                '${profile.mediaCapabilities.length} capacidades de medios detectadas',
           ),
         ],
         if (profile.notes.isNotEmpty) ...<Widget>[

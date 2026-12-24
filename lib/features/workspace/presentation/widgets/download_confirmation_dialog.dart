@@ -5,10 +5,7 @@ import '../state/workspace_controller.dart';
 
 /// Resultado del diálogo de confirmación de descarga.
 class DownloadConfirmationResult {
-  const DownloadConfirmationResult({
-    required this.fileName,
-    this.saveLocation,
-  });
+  const DownloadConfirmationResult({required this.fileName, this.saveLocation});
 
   final String fileName;
 
@@ -66,8 +63,7 @@ class _DownloadConfirmationDialogState
   bool get _canConfirm =>
       _fileNameController.text.trim().isNotEmpty &&
       _fileNameError == null &&
-      (!_canChooseLocation ||
-          _locationController.text.trim().isNotEmpty);
+      (!_canChooseLocation || _locationController.text.trim().isNotEmpty);
 
   @override
   void initState() {
@@ -263,10 +259,7 @@ class _DownloadConfirmationDialogState
 
 /// Selector simple de carpeta para escritorio (muestra rutas comunes).
 class _FolderPickerDialog extends StatefulWidget {
-  const _FolderPickerDialog({
-    this.initialPath,
-    required this.commonPaths,
-  });
+  const _FolderPickerDialog({this.initialPath, required this.commonPaths});
 
   final String? initialPath;
   final List<String> commonPaths;

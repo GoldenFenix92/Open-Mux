@@ -2,7 +2,8 @@ import 'package:http/http.dart' as http;
 
 import '../../../platform/process/process_runner.dart';
 import 'dependency_installer_stub.dart'
-    if (dart.library.io) 'dependency_installer_io.dart' as implementation;
+    if (dart.library.io) 'dependency_installer_io.dart'
+    as implementation;
 import '../domain/services/dependency_installer.dart';
 
 export '../domain/entities/dependency_install.dart';

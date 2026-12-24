@@ -126,3 +126,13 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
   install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endif()
+
+# Install desktop entry and hicolor icons for Linux launchers/taskbars.
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/open_mux.desktop"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/share/applications"
+  COMPONENT Runtime)
+foreach(ICON_SIZE 16 32 48 64 128 256 512)
+  install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/hicolor/${ICON_SIZE}x${ICON_SIZE}/apps/open_mux.png"
+    DESTINATION "${CMAKE_INSTALL_PREFIX}/share/icons/hicolor/${ICON_SIZE}x${ICON_SIZE}/apps"
+    COMPONENT Runtime)
+endforeach()

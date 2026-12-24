@@ -1,4 +1,5 @@
 import '../entities/hardware_profile.dart';
+
 /// Reglas neutrales y deterministas para clasificar un perfil de hardware.
 abstract final class HardwareCapabilityPolicy {
   /// Umbrales de escritorio/móvil (núcleos lógicos y RAM total en MiB).

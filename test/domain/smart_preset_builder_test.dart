@@ -13,7 +13,11 @@ void main() {
   const builder = SmartPresetBuilder();
   const matrixBuilder = QualityMatrixBuilder();
 
-  MediaMetadata verticalMetadata({int width = 1080, int height = 1920, int fps = 60}) {
+  MediaMetadata verticalMetadata({
+    int width = 1080,
+    int height = 1920,
+    int fps = 60,
+  }) {
     return MediaMetadata(
       title: 'Vertical',
       originalWidth: width,
@@ -66,20 +70,23 @@ void main() {
     expect(preset.notes.join(' '), contains('Pistas de audio'));
   });
 
-  test('limita la resolución a la del origen y no supera los FPS declarados', () {
-    final profile = ioProfile(HardwareCapabilityLevel.extreme);
-    final metadata = verticalMetadata(width: 1280, height: 720, fps: 30);
-    final preset = builder.build(
-      profile: profile,
-      matrix: matrixBuilder.build(profile),
-      metadata: metadata,
-    );
+  test(
+    'limita la resolución a la del origen y no supera los FPS declarados',
+    () {
+      final profile = ioProfile(HardwareCapabilityLevel.extreme);
+      final metadata = verticalMetadata(width: 1280, height: 720, fps: 30);
+      final preset = builder.build(
+        profile: profile,
+        matrix: matrixBuilder.build(profile),
+        metadata: metadata,
+      );
 
-    expect(preset, isNotNull);
-    expect(preset!.resolutionId, OutputCatalog.id720p);
-    expect(preset.frameRateId, OutputCatalog.id30fps);
-    expect(preset.summary, contains('720p'));
-  });
+      expect(preset, isNotNull);
+      expect(preset!.resolutionId, OutputCatalog.id720p);
+      expect(preset.frameRateId, OutputCatalog.id30fps);
+      expect(preset.summary, contains('720p'));
+    },
+  );
 
   test('en Web evita opciones con advertencia de renderizado', () {
     final profile = webProfile(HardwareCapabilityLevel.high);
@@ -113,7 +120,11 @@ void main() {
     ]) {
       final id = option.option.id as String;
       if (selectedIds.contains(id)) {
-        expect(option.requiresWarning, isFalse, reason: 'La opción $id no debe advertir');
+        expect(
+          option.requiresWarning,
+          isFalse,
+          reason: 'La opción $id no debe advertir',
+        );
       }
     }
     expect(preset.notes.join(' '), contains('Perfil Web'));

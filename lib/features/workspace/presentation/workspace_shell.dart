@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/open_mux_logo.dart';
 import '../../../core/widgets/paypal_donate_dialog.dart';
 import '../../about/presentation/about_page.dart';
 import '../../hardware/presentation/hardware_page.dart';
@@ -71,8 +73,9 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
 
     if (wide) {
       return Scaffold(
-        floatingActionButton:
-            _selectedIndex == 0 ? const PayPalDonateFab() : null,
+        floatingActionButton: _selectedIndex == 0
+            ? const PayPalDonateFab()
+            : null,
         body: SafeArea(
           child: Row(
             children: <Widget>[
@@ -94,7 +97,7 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         titleSpacing: 16,
         title: Row(
           children: <Widget>[
-            const _AppLogo(size: 34),
+            const OpenMuxLogo(size: 34),
             const SizedBox(width: 10),
             const Expanded(
               child: Text(
@@ -113,8 +116,9 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         ],
       ),
       body: _buildPage(controller),
-      floatingActionButton:
-          _selectedIndex == 0 ? const PayPalDonateFab() : null,
+      floatingActionButton: _selectedIndex == 0
+          ? const PayPalDonateFab()
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _select,
@@ -158,10 +162,11 @@ class _SideNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final semantic = theme.extension<AppSemanticColors>();
 
     return Container(
       width: 252,
-      color: scheme.surface,
+      color: semantic?.sidebarBackground ?? scheme.surface,
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,7 +175,7 @@ class _SideNavigation extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Row(
               children: <Widget>[
-                const _AppLogo(size: 40),
+                const OpenMuxLogo(size: 40),
                 const SizedBox(width: 11),
                 Expanded(
                   child: Column(
@@ -195,9 +200,11 @@ class _SideNavigation extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 26),
-          for (var index = 0;
-              index < _WorkspaceShellState._items.length;
-              index++) ...<Widget>[
+          for (
+            var index = 0;
+            index < _WorkspaceShellState._items.length;
+            index++
+          ) ...<Widget>[
             _SideNavItem(
               item: _WorkspaceShellState._items[index],
               selected: selectedIndex == index,
@@ -258,37 +265,15 @@ class _SideNavItem extends StatelessWidget {
               Text(
                 item.label,
                 style: theme.textTheme.labelLarge?.copyWith(
-                  color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
+                  color: selected
+                      ? scheme.onPrimaryContainer
+                      : scheme.onSurface,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _AppLogo extends StatelessWidget {
-  const _AppLogo({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: scheme.primary,
-        borderRadius: BorderRadius.circular(size * 0.28),
-      ),
-      child: Icon(
-        Icons.alt_route_rounded,
-        color: scheme.onPrimary,
-        size: size * 0.56,
       ),
     );
   }
@@ -315,11 +300,7 @@ class _BackendChip extends StatelessWidget {
       child: Row(
         mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
         children: <Widget>[
-          Icon(
-            _iconFor(controller),
-            size: 17,
-            color: foreground,
-          ),
+          Icon(_iconFor(controller), size: 17, color: foreground),
           const SizedBox(width: 7),
           if (compact)
             Text(

@@ -33,19 +33,16 @@ class QualityMatrixView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          _MatrixGroup(title: 'Contenedores de video', options: matrix.videoContainers),
           _MatrixGroup(
-            title: 'Códecs de video',
-            options: matrix.videoCodecs,
+            title: 'Contenedores de video',
+            options: matrix.videoContainers,
           ),
+          _MatrixGroup(title: 'Códecs de video', options: matrix.videoCodecs),
           _MatrixGroup(
             title: 'Resoluciones de video',
             options: matrix.resolutions,
           ),
-          _MatrixGroup(
-            title: 'Tasas de cuadros',
-            options: matrix.frameRates,
-          ),
+          _MatrixGroup(title: 'Tasas de cuadros', options: matrix.frameRates),
           _MatrixGroup(
             title: 'Formatos de audio',
             options: matrix.audioFormats,
@@ -78,7 +75,9 @@ class _MatrixGroup extends StatelessWidget {
         children: <Widget>[
           Text(
             title,
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 8),
           for (final evaluated in options)

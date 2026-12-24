@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../desktop/desktop_platform_adapter.dart';
 import 'download_gateway_base.dart';
 
 /// Guarda descargas en la carpeta Descargas/OpenMux en escritorio y móvil.
@@ -43,9 +44,7 @@ class IoDownloadGateway implements DownloadGateway {
   }
 
   @override
-  Future<DownloadResult> downloadFromUrl(
-    DownloadFromUrlRequest request,
-  ) async {
+  Future<DownloadResult> downloadFromUrl(DownloadFromUrlRequest request) async {
     try {
       final savePath = await _resolveSavePath(
         fileName: request.fileName,
@@ -69,8 +68,7 @@ class IoDownloadGateway implements DownloadGateway {
           http.Request('get', request.url),
         );
 
-        if (requestStream.statusCode < 200 ||
-            requestStream.statusCode >= 300) {
+        if (requestStream.statusCode < 200 || requestStream.statusCode >= 300) {
           return DownloadResult(
             success: false,
             message:
@@ -86,7 +84,10 @@ class IoDownloadGateway implements DownloadGateway {
           received += chunk.length;
           sink.add(chunk);
           request.onProgress?.call(
-            DownloadProgress(receivedBytes: received, totalBytes: contentLength),
+            DownloadProgress(
+              receivedBytes: received,
+              totalBytes: contentLength,
+            ),
           );
         }
 
@@ -155,33 +156,11 @@ class IoDownloadGateway implements DownloadGateway {
 
   @override
   List<String> suggestedFolders() {
-    final paths = <String>[];
-    void addIfNotEmpty(String? value) {
-      final trimmed = value?.trim() ?? '';
-      if (trimmed.isNotEmpty && !paths.contains(trimmed)) {
-        paths.add(trimmed);
-      }
+    final adapter = resolveDesktopPlatformAdapter(Platform.operatingSystem);
+    if (adapter.isSupported) {
+      return adapter.suggestedDownloadFolders(Platform.environment);
     }
-
-    if (Platform.isWindows) {
-      final userProfile = Platform.environment['USERPROFILE'] ?? '';
-      if (userProfile.isNotEmpty) {
-        addIfNotEmpty(p.join(userProfile, 'Downloads'));
-        addIfNotEmpty(p.join(userProfile, 'Descargas'));
-        addIfNotEmpty(p.join(userProfile, 'Documents'));
-        addIfNotEmpty(p.join(userProfile, 'Desktop'));
-      }
-      final systemDrive = Platform.environment['SystemDrive'] ?? 'C:';
-      addIfNotEmpty(p.join(systemDrive, 'Users', 'Public', 'Downloads'));
-    } else {
-      final home = Platform.environment['HOME'] ?? '';
-      if (home.isNotEmpty) {
-        addIfNotEmpty(p.join(home, 'Downloads'));
-        addIfNotEmpty(p.join(home, 'Documents'));
-        addIfNotEmpty(p.join(home, 'Desktop'));
-      }
-    }
-    return List.unmodifiable(paths);
+    return const <String>[];
   }
 
   @override
@@ -193,22 +172,10 @@ class IoDownloadGateway implements DownloadGateway {
       final Directory dir = Directory(target);
       if (!await dir.exists()) return false;
 
-      if (Platform.isWindows) {
-        if (isFile) {
-          // `/select,` abre el explorador con el archivo resaltado.
-          await Process.run('explorer.exe', <String>['/select,', path]);
-        } else {
-          await Process.run('explorer.exe', <String>[target]);
-        }
-      } else if (Platform.isMacOS) {
-        if (isFile) {
-          await Process.run('open', <String>['-R', path]);
-        } else {
-          await Process.run('open', <String>[target]);
-        }
-      } else {
-        await Process.run('xdg-open', <String>[target]);
-      }
+      final adapter = resolveDesktopPlatformAdapter(Platform.operatingSystem);
+      if (!adapter.isSupported) return false;
+      final cmd = adapter.openFolderCommand(path, isFile: isFile);
+      await Process.run(cmd.executable, cmd.arguments);
       return true;
     } catch (_) {
       return false;

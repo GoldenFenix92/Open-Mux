@@ -4,6 +4,7 @@ import '../../../core/widgets/paypal_donate_dialog.dart';
 import '../../workspace/presentation/state/workspace_controller.dart';
 import '../../../core/widgets/responsible_use_notice.dart';
 import '../../../core/widgets/section_card.dart';
+
 /// Pantalla informativa: uso responsable, licencia, backend y arquitectura.
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key, required this.controller});
@@ -73,14 +74,18 @@ class AboutPage extends StatelessWidget {
                           'El motor activo procesa los enlaces mediante el adaptador seleccionado (local, worker HTTP, Cobalt u OmniRoute). '
                           'Open Mux envía la URL y la configuración de salida, muestra el progreso y permite reintentar, cancelar, descargar, copiar o compartir el resultado. '
                           'Puedes cambiar de motor o ajustar la cadena de fallback en Ajustes:',
-                          style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            height: 1.45,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                            color: scheme.surfaceContainerHighest.withValues(
+                              alpha: 0.45,
+                            ),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: SelectableText(
@@ -120,7 +125,9 @@ class AboutPage extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           'Open Mux es software libre y gratuito. Si te resulta útil y deseas apoyar su desarrollo de forma opcional, puedes hacerlo por PayPal. El apoyo es totalmente voluntario y no desbloquea funciones.',
-                          style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            height: 1.45,
+                          ),
                         ),
                         const SizedBox(height: 10),
                         SelectableText(
@@ -135,7 +142,9 @@ class AboutPage extends StatelessWidget {
                           key: const ValueKey('about-paypal-donate-button'),
                           onPressed: () => PayPalDonateDialog.show(context),
                           icon: const Icon(Icons.volunteer_activism_rounded),
-                          label: const Text('Donar con PayPal (\$1–\$10 o personalizado)'),
+                          label: const Text(
+                            'Donar con PayPal (\$1–\$10 o personalizado)',
+                          ),
                         ),
                       ],
                     ),
@@ -172,7 +181,11 @@ class AboutPage extends StatelessWidget {
                               children: <Widget>[
                                 Padding(
                                   padding: const EdgeInsets.only(top: 6),
-                                  child: Icon(Icons.circle, size: 5, color: scheme.onSurfaceVariant),
+                                  child: Icon(
+                                    Icons.circle,
+                                    size: 5,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../workspace/presentation/state/workspace_controller.dart';
 import './widgets/hardware_diagnostic_card.dart';
 import './widgets/quality_matrix_view.dart';
+
 /// Pantalla de diagnóstico de hardware y matriz completa de calidades.
 class HardwarePage extends StatelessWidget {
   const HardwarePage({super.key, required this.controller});
@@ -65,7 +66,9 @@ class HardwarePage extends StatelessWidget {
                             ? const SizedBox(
                                 width: 16,
                                 height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Icon(Icons.refresh_rounded),
                         label: Text(

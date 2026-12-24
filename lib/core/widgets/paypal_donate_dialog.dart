@@ -114,8 +114,7 @@ class _PayPalDonateDialogState extends State<PayPalDonateDialog> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error =
-            'No se pudo abrir PayPal automáticamente en este dispositivo.';
+        _error = 'No se pudo abrir PayPal automáticamente en este dispositivo.';
       });
     }
   }
@@ -231,10 +230,7 @@ class _PayPalDonateDialogState extends State<PayPalDonateDialog> {
         ),
       ),
       actions: <Widget>[
-        TextButton(
-          onPressed: _copyEmail,
-          child: const Text('Copiar correo'),
-        ),
+        TextButton(onPressed: _copyEmail, child: const Text('Copiar correo')),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cerrar'),

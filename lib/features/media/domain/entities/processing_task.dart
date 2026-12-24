@@ -124,7 +124,9 @@ class ProcessingTask {
       progress: progress ?? this.progress,
       statusMessage: statusMessage ?? this.statusMessage,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      outputLocation: clearOutput ? null : (outputLocation ?? this.outputLocation),
+      outputLocation: clearOutput
+          ? null
+          : (outputLocation ?? this.outputLocation),
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       engineName: engineName ?? this.engineName,
@@ -166,7 +168,9 @@ class ProcessingTask {
             bitrateKbps: 192,
           );
     return ProcessingTask(
-      id: json['id'] as String? ?? 'task-${DateTime.now().microsecondsSinceEpoch}',
+      id:
+          json['id'] as String? ??
+          'task-${DateTime.now().microsecondsSinceEpoch}',
       sourceUrl: json['source_url'] as String? ?? '',
       title: json['title'] as String? ?? 'Contenido sin título',
       export: export,
@@ -175,7 +179,8 @@ class ProcessingTask {
       statusMessage: json['status_message'] as String? ?? status.label,
       errorMessage: json['error_message'] as String?,
       outputLocation: json['output_location'] as String?,
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.now(),
       updatedAt: DateTime.tryParse(json['updated_at'] as String? ?? ''),
       engineName: json['engine_name'] as String?,

@@ -25,15 +25,15 @@ class MetadataPreviewCard extends StatelessWidget {
         icon: Icons.schedule_rounded,
         text: formatDuration(metadata.duration),
       ),
-      if (metadata.platform != null && metadata.platform!.toLowerCase() != 'demo')
+      if (metadata.platform != null &&
+          metadata.platform!.toLowerCase() != 'demo')
         _MetaChip(icon: Icons.public_rounded, text: metadata.platform!),
       if (width != null && height != null)
         _MetaChip(
           icon: Icons.aspect_ratio_rounded,
           text: '$width×$height · ${detected.label} (${detected.aspectLabel})',
         ),
-      if (fps != null)
-        _MetaChip(icon: Icons.speed_rounded, text: '$fps fps'),
+      if (fps != null) _MetaChip(icon: Icons.speed_rounded, text: '$fps fps'),
       if (metadata.audioTrackCount != null)
         _MetaChip(
           icon: Icons.audiotrack_rounded,
@@ -74,11 +74,7 @@ class MetadataPreviewCard extends StatelessWidget {
               ],
               if (metaChips.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: metaChips,
-                ),
+                Wrap(spacing: 8, runSpacing: 6, children: metaChips),
               ],
               if (metadata.availableFormats.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 12),
@@ -105,11 +101,7 @@ class MetadataPreviewCard extends StatelessWidget {
           if (compact) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                thumbnail,
-                const SizedBox(height: 12),
-                info,
-              ],
+              children: <Widget>[thumbnail, const SizedBox(height: 12), info],
             );
           }
           return Row(
@@ -137,8 +129,8 @@ class _Thumbnail extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final raw = url;
     final parsed = raw == null ? null : Uri.tryParse(raw);
-    final isValidUrl = parsed != null &&
-        (parsed.scheme == 'http' || parsed.scheme == 'https');
+    final isValidUrl =
+        parsed != null && (parsed.scheme == 'http' || parsed.scheme == 'https');
 
     final placeholder = Container(
       color: scheme.surfaceContainerHighest,

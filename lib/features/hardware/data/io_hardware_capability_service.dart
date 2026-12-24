@@ -27,8 +27,9 @@ class IoHardwareCapabilityService implements HardwareCapabilityService {
   Future<HardwareProfile> analyze() async {
     final os = Platform.operatingSystem;
     final isMobile = Platform.isAndroid || Platform.isIOS;
-    final platformKind =
-        isMobile ? HardwarePlatformKind.mobile : HardwarePlatformKind.desktop;
+    final platformKind = isMobile
+        ? HardwarePlatformKind.mobile
+        : HardwarePlatformKind.desktop;
 
     final reportedCores = Platform.numberOfProcessors;
     final cores = reportedCores < 1 ? 1 : reportedCores;
@@ -67,7 +68,8 @@ class IoHardwareCapabilityService implements HardwareCapabilityService {
         'No se pudo leer la memoria física total en este sistema; la clasificación se basa solo en núcleos de CPU y es conservadora.'
       else if (availableMemoryMb == null)
         'La memoria disponible no está expuesta por el sistema; se usó la memoria total para clasificar.'
-      else if (availableMemoryMb < HardwareCapabilityPolicy.lowAvailableMemoryMb)
+      else if (availableMemoryMb <
+          HardwareCapabilityPolicy.lowAvailableMemoryMb)
         'La memoria disponible es inferior a 1 GB; se degradó un nivel de capacidad por seguridad.',
       if (isMobile)
         'En dispositivos móviles el rendimiento sostenido también depende de la batería y la temperatura.',
@@ -98,11 +100,10 @@ class IoHardwareCapabilityService implements HardwareCapabilityService {
     final runner = processRunner;
     if (runner == null || !runner.supportsProcesses) return null;
     try {
-      final result = await runner.run(
-        'ffmpeg',
-        const <String>['-hide_banner', '-encoders'],
-        timeout: const Duration(seconds: 12),
-      );
+      final result = await runner.run('ffmpeg', const <String>[
+        '-hide_banner',
+        '-encoders',
+      ], timeout: const Duration(seconds: 12));
       if (!result.isSuccess) {
         return const _FfmpegCodecProbe(
           videoCodecs: <String>[],
@@ -120,11 +121,22 @@ class IoHardwareCapabilityService implements HardwareCapabilityService {
           encoders.any((encoder) => tokens.contains(encoder));
 
       final video = <String>[
-        if (hasAny(const <String>['libx264', 'h264_nvenc', 'h264_qsv', 'h264_amf', 'h264_videotoolbox']))
+        if (hasAny(const <String>[
+          'libx264',
+          'h264_nvenc',
+          'h264_qsv',
+          'h264_amf',
+          'h264_videotoolbox',
+        ]))
           'h264',
-        if (hasAny(const <String>['libvpx-vp9', 'vp9_vaapi', 'vp9_qsv']))
-          'vp9',
-        if (hasAny(const <String>['libsvtav1', 'libaom-av1', 'librav1e', 'av1_nvenc', 'av1_qsv']))
+        if (hasAny(const <String>['libvpx-vp9', 'vp9_vaapi', 'vp9_qsv'])) 'vp9',
+        if (hasAny(const <String>[
+          'libsvtav1',
+          'libaom-av1',
+          'librav1e',
+          'av1_nvenc',
+          'av1_qsv',
+        ]))
           'av1',
       ];
       final audio = <String>[
@@ -171,8 +183,8 @@ class _FfmpegCodecProbe {
   }
 
   try {
-    availableMb =
-        (SysInfo.getAvailablePhysicalMemory() / (1024 * 1024)).round();
+    availableMb = (SysInfo.getAvailablePhysicalMemory() / (1024 * 1024))
+        .round();
   } catch (_) {
     availableMb = null;
   }

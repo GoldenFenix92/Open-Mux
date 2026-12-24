@@ -156,11 +156,9 @@ class LocalDependencyService implements DependencyService {
             'La actualización del extractor solo está disponible en la app de escritorio.',
       );
     }
-    final result = await _runner.run(
-      'yt-dlp',
-      const <String>['-U'],
-      timeout: const Duration(minutes: 2),
-    );
+    final result = await _runner.run('yt-dlp', const <String>[
+      '-U',
+    ], timeout: const Duration(minutes: 2));
     final output = <String>[
       ...result.stdout.trim().split(RegExp(r'\r?\n')),
       ...result.stderr.trim().split(RegExp(r'\r?\n')),

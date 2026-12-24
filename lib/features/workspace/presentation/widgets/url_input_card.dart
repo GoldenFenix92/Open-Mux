@@ -153,11 +153,7 @@ class _UrlInputCardState extends State<UrlInputCard> {
               if (compact) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    field,
-                    const SizedBox(height: 10),
-                    button,
-                  ],
+                  children: <Widget>[field, const SizedBox(height: 10), button],
                 );
               }
               return Row(
@@ -218,8 +214,7 @@ class _UrlInputCardState extends State<UrlInputCard> {
               autocorrect: false,
               enableSuggestions: false,
               decoration: const InputDecoration(
-                hintText:
-                    'https://ejemplo.org/uno\nhttps://ejemplo.org/dos',
+                hintText: 'https://ejemplo.org/uno\nhttps://ejemplo.org/dos',
                 prefixIcon: Padding(
                   padding: EdgeInsets.only(bottom: 26),
                   child: Icon(Icons.playlist_add_rounded),

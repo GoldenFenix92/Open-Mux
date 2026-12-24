@@ -17,7 +17,10 @@ void main() {
 
     test('analyzing puede avanzar a processing o terminar', () {
       const analyzing = ProcessingTaskStatus.analyzing;
-      expect(analyzing.canTransitionTo(ProcessingTaskStatus.processing), isTrue);
+      expect(
+        analyzing.canTransitionTo(ProcessingTaskStatus.processing),
+        isTrue,
+      );
       expect(analyzing.canTransitionTo(ProcessingTaskStatus.completed), isTrue);
       expect(analyzing.canTransitionTo(ProcessingTaskStatus.failed), isTrue);
       expect(analyzing.canTransitionTo(ProcessingTaskStatus.cancelled), isTrue);
@@ -26,11 +29,23 @@ void main() {
 
     test('processing puede completar, fallar o cancelarse', () {
       const processing = ProcessingTaskStatus.processing;
-      expect(processing.canTransitionTo(ProcessingTaskStatus.processing), isTrue);
-      expect(processing.canTransitionTo(ProcessingTaskStatus.completed), isTrue);
+      expect(
+        processing.canTransitionTo(ProcessingTaskStatus.processing),
+        isTrue,
+      );
+      expect(
+        processing.canTransitionTo(ProcessingTaskStatus.completed),
+        isTrue,
+      );
       expect(processing.canTransitionTo(ProcessingTaskStatus.failed), isTrue);
-      expect(processing.canTransitionTo(ProcessingTaskStatus.cancelled), isTrue);
-      expect(processing.canTransitionTo(ProcessingTaskStatus.analyzing), isFalse);
+      expect(
+        processing.canTransitionTo(ProcessingTaskStatus.cancelled),
+        isTrue,
+      );
+      expect(
+        processing.canTransitionTo(ProcessingTaskStatus.analyzing),
+        isFalse,
+      );
       expect(processing.canTransitionTo(ProcessingTaskStatus.queued), isFalse);
     });
 

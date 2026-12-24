@@ -10,8 +10,6 @@ import '../../domain/entities/processing_task.dart';
 import '../../domain/errors/engine_exception.dart';
 import '../../domain/engines/media_engine_adapter.dart';
 
-
-
 /// Cliente HTTP para un worker externo de extracción y transcodificación.
 ///
 /// Protocolo (ver `docs/WORKER_PROTOCOL.md`):
@@ -131,7 +129,8 @@ class HttpWorkerMediaEngineAdapter implements MediaEngineAdapter {
         status: ProcessingTaskStatus.analyzing,
         progress: initialProgress,
         message:
-            initialMessage ?? 'Trabajo aceptado por el worker; analizando contenido…',
+            initialMessage ??
+            'Trabajo aceptado por el worker; analizando contenido…',
       );
 
       while (true) {
@@ -161,7 +160,9 @@ class HttpWorkerMediaEngineAdapter implements MediaEngineAdapter {
         }
 
         final data = Map<String, dynamic>.from(statusBody);
-        final rawStatus = (data['status'] as String? ?? '').trim().toLowerCase();
+        final rawStatus = (data['status'] as String? ?? '')
+            .trim()
+            .toLowerCase();
         final progress = _readProgress(data['progress']) ?? 0.0;
         final message = _readMessage(data['message']);
 
@@ -283,7 +284,8 @@ class HttpWorkerMediaEngineAdapter implements MediaEngineAdapter {
 
   static String _errorMessage(Object? decoded, int statusCode) {
     if (decoded is Map) {
-      final message = _readErrorDetail(decoded['error']) ??
+      final message =
+          _readErrorDetail(decoded['error']) ??
           _readMessage(decoded['message']) ??
           _readMessage(decoded['detail']);
       if (message != null) return message;
@@ -319,7 +321,8 @@ class HttpWorkerMediaEngineAdapter implements MediaEngineAdapter {
   }
 
   String _resolveOutputLocation(Map<String, dynamic> data, String jobId) {
-    final raw = _readMessage(data['output_url']) ??
+    final raw =
+        _readMessage(data['output_url']) ??
         _readMessage(data['output_location']);
     if (raw == null) return 'worker://jobs/$jobId';
     final parsed = Uri.tryParse(raw);

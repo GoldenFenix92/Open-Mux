@@ -47,7 +47,8 @@ class IoDependencyInstaller implements DependencyInstaller {
   final String _architecture;
 
   bool get _isWindows => _operatingSystem.contains('windows');
-  bool get _isMac => _operatingSystem.contains('mac') || _operatingSystem == 'darwin';
+  bool get _isMac =>
+      _operatingSystem.contains('mac') || _operatingSystem == 'darwin';
   bool get _isLinux => _operatingSystem.contains('linux');
   bool get _isArm =>
       _architecture.contains('arm') || _architecture.contains('aarch');
@@ -112,7 +113,9 @@ class IoDependencyInstaller implements DependencyInstaller {
         .where(knownIds.contains)
         .toSet()
         .toList(growable: false);
-    final ids = requested.isEmpty ? knownIds.toList(growable: false) : requested;
+    final ids = requested.isEmpty
+        ? knownIds.toList(growable: false)
+        : requested;
     final installed = <String, String>{};
     Directory? workDir;
     try {
@@ -317,7 +320,9 @@ class IoDependencyInstaller implements DependencyInstaller {
     final binaryName = _isWindows ? 'ffmpeg.exe' : 'ffmpeg';
     final extracted = await _findFile(extractDir, binaryName);
     if (extracted == null) {
-      throw StateError('El archivo descargado de FFmpeg no contiene el binario $binaryName.');
+      throw StateError(
+        'El archivo descargado de FFmpeg no contiene el binario $binaryName.',
+      );
     }
     final probeName = _isWindows ? 'ffprobe.exe' : 'ffprobe';
     final probe = await _findFile(extractDir, probeName);
@@ -367,11 +372,10 @@ class IoDependencyInstaller implements DependencyInstaller {
       await download.copy(target.path);
     }
     if (!_isWindows) {
-      final chmod = await _processRunner.run(
-        'chmod',
-        <String>['+x', target.path],
-        timeout: const Duration(seconds: 10),
-      );
+      final chmod = await _processRunner.run('chmod', <String>[
+        '+x',
+        target.path,
+      ], timeout: const Duration(seconds: 10));
       if (!chmod.isSuccess) {
         // Algunos sistemas no tienen chmod; la validación de versión decide.
       }
@@ -417,18 +421,22 @@ class IoDependencyInstaller implements DependencyInstaller {
     );
     final request = http.Request('GET', uri);
     request.headers['User-Agent'] = 'OpenMux/1.0 (open-source; desktop)';
-    final response = await _httpClient.send(request).timeout(
-      const Duration(seconds: 60),
-    );
+    final response = await _httpClient
+        .send(request)
+        .timeout(const Duration(seconds: 60));
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError('HTTP ${response.statusCode} al descargar $id desde $uri.');
+      throw StateError(
+        'HTTP ${response.statusCode} al descargar $id desde $uri.',
+      );
     }
     final totalBytes = response.contentLength;
     final sink = destination.openWrite();
     var received = 0;
     var lastPercent = -1;
     try {
-      await for (final chunk in response.stream.timeout(const Duration(seconds: 60))) {
+      await for (final chunk in response.stream.timeout(
+        const Duration(seconds: 60),
+      )) {
         sink.add(chunk);
         received += chunk.length;
         final fraction = totalBytes != null && totalBytes > 0
@@ -462,9 +470,12 @@ class IoDependencyInstaller implements DependencyInstaller {
 
   Future<String> _fetchText(Uri uri) async {
     final response = await _httpClient
-        .get(uri, headers: const <String, String>{
-          'User-Agent': 'OpenMux/1.0 (open-source; desktop)',
-        })
+        .get(
+          uri,
+          headers: const <String, String>{
+            'User-Agent': 'OpenMux/1.0 (open-source; desktop)',
+          },
+        )
         .timeout(const Duration(seconds: 45));
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError('HTTP ${response.statusCode} al consultar $uri.');
@@ -586,16 +597,24 @@ class IoDependencyInstaller implements DependencyInstaller {
         timeout: const Duration(minutes: 3),
       );
       if (result.isSuccess) return;
-      errors.add('${result.stderr.trim().isEmpty ? result.exitCode : result.stderr.trim()}');
+      errors.add(
+        '${result.stderr.trim().isEmpty ? result.exitCode : result.stderr.trim()}',
+      );
     }
-    throw StateError('No se pudo extraer el archivo de FFmpeg (${errors.join(' | ')}).');
+    throw StateError(
+      'No se pudo extraer el archivo de FFmpeg (${errors.join(' | ')}).',
+    );
   }
 
   Future<File?> _findFile(Directory directory, String fileName) async {
     final targetName = fileName.toLowerCase();
     try {
-      await for (final entity in directory.list(recursive: true, followLinks: false)) {
-        if (entity is File && p.basename(entity.path).toLowerCase() == targetName) {
+      await for (final entity in directory.list(
+        recursive: true,
+        followLinks: false,
+      )) {
+        if (entity is File &&
+            p.basename(entity.path).toLowerCase() == targetName) {
           return entity;
         }
       }
@@ -668,14 +687,13 @@ class IoDependencyInstaller implements DependencyInstaller {
 
   static String _detectArchitecture() {
     final env = Platform.environment;
-    final raw = (env['PROCESSOR_ARCHITECTURE'] ??
-            env['HOSTTYPE'] ??
-            env['uname_m'] ??
-            '')
-        .toLowerCase();
-    if (raw.contains('arm64') ||
-        raw.contains('aarch64') ||
-        raw == 'arm') {
+    final raw =
+        (env['PROCESSOR_ARCHITECTURE'] ??
+                env['HOSTTYPE'] ??
+                env['uname_m'] ??
+                '')
+            .toLowerCase();
+    if (raw.contains('arm64') || raw.contains('aarch64') || raw == 'arm') {
       return 'arm64';
     }
     return 'x64';

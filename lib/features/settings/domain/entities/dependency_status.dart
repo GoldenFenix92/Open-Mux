@@ -29,7 +29,8 @@ class DependencyStatus {
   String get statusLabel => switch (availability) {
     DependencyAvailability.available => 'Disponible',
     DependencyAvailability.missing => 'No encontrada',
-    DependencyAvailability.unavailableOnPlatform => 'No aplica en esta plataforma',
+    DependencyAvailability.unavailableOnPlatform =>
+      'No aplica en esta plataforma',
   };
 }
 

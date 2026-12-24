@@ -307,7 +307,8 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     ShareGateway? shareGateway,
     NotificationGateway? notificationGateway,
     ShareIntentGateway? shareIntentGateway,
-    DependencyInstaller dependencyInstaller = const UnsupportedDependencyInstaller(),
+    DependencyInstaller dependencyInstaller =
+        const UnsupportedDependencyInstaller(),
     http.Client? httpClient,
     QualityMatrixBuilder matrixBuilder = const QualityMatrixBuilder(),
     SmartPresetBuilder presetBuilder = const SmartPresetBuilder(),
@@ -324,8 +325,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
        _engine = backend ?? engineBuilder!(settings),
        _settings = settings,
        _taskRepository = taskRepository ?? InMemoryTaskRepository(),
-       _downloadGateway =
-           downloadGateway ?? const UnsupportedDownloadGateway(),
+       _downloadGateway = downloadGateway ?? const UnsupportedDownloadGateway(),
        _clipboardGateway =
            clipboardGateway ?? const UnsupportedClipboardGateway(),
        _shareGateway = shareGateway ?? const NoopShareGateway(),
@@ -449,8 +449,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   // ---------------------------------------------------------------------------
   MediaEngineAdapter get backend => _engine;
   String get backendName => _engine.name;
-  bool get isEngineUnconfigured =>
-      _engine.kind == MediaEngineKind.unconfigured;
+  bool get isEngineUnconfigured => _engine.kind == MediaEngineKind.unconfigured;
   MediaEngineKind get engineKind => _engine.kind;
   EngineCapabilities get engineCapabilities => _engine.capabilities;
   AppSettings get settings => _settings;
@@ -650,10 +649,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     } finally {
       if (!_disposed && mounted) {
         _emit(
-          state.copyWith(
-            isLoadingHardware: false,
-            isHardwareInitialized: true,
-          ),
+          state.copyWith(isLoadingHardware: false, isHardwareInitialized: true),
         );
       }
     }
@@ -671,11 +667,10 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     ]);
     final compatibleCodecs = matrix.videoCodecs
         .where(
-          (codec) =>
-              OutputCatalog.isContainerCompatible(
-                container.option.container!,
-                codec.option.videoCodec!,
-              ),
+          (codec) => OutputCatalog.isContainerCompatible(
+            container.option.container!,
+            codec.option.videoCodec!,
+          ),
         )
         .toList(growable: false);
     var codec = _pickOption(
@@ -745,7 +740,9 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   ) {
     for (final id in preferenceOrder) {
       for (final option in options) {
-        if (option.option.id == id && option.enabled && !option.requiresWarning) {
+        if (option.option.id == id &&
+            option.enabled &&
+            !option.requiresWarning) {
           return option;
         }
       }
@@ -827,7 +824,9 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
         state.copyWith(
           isInspecting: false,
           inspectionError: validation.error,
-          flow: state.flow.inspectionFailed(validation.error ?? 'Enlace inválido.'),
+          flow: state.flow.inspectionFailed(
+            validation.error ?? 'Enlace inválido.',
+          ),
         ),
       );
       return;
@@ -970,8 +969,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   }
 
   void dismissEngineFallback() {
-    if (state.engineFallbackMessage == null &&
-        state.fallbackGuidance.isEmpty) {
+    if (state.engineFallbackMessage == null && state.fallbackGuidance.isEmpty) {
       return;
     }
     _emit(
@@ -1085,7 +1083,8 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     if (result.accepted.isEmpty) {
       _emit(
         state.copyWith(
-          actionMessage: 'El enlace compartido ya está en el lote o en la cola.',
+          actionMessage:
+              'El enlace compartido ya está en el lote o en la cola.',
         ),
       );
       return;
@@ -1120,9 +1119,9 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   /// Lee el portapapeles de forma segura (sin bloquear el arranque).
   Future<String?> _readClipboardTextSafely() async {
     try {
-      final text = await _clipboardGateway
-          .readText()
-          .timeout(const Duration(seconds: 3));
+      final text = await _clipboardGateway.readText().timeout(
+        const Duration(seconds: 3),
+      );
       return text;
     } catch (_) {
       return null;
@@ -1213,7 +1212,8 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     if (candidate == null) {
       _emit(
         state.copyWith(
-          actionError: 'No hay ningún enlace http(s) válido en el portapapeles.',
+          actionError:
+              'No hay ningún enlace http(s) válido en el portapapeles.',
         ),
       );
       return null;
@@ -1357,7 +1357,10 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       final option = matrix.containerById(id);
       if (option != null &&
           option.enabled &&
-          OutputCatalog.isContainerCompatible(option.option.container!, codec)) {
+          OutputCatalog.isContainerCompatible(
+            option.option.container!,
+            codec,
+          )) {
         return option;
       }
     }
@@ -1422,12 +1425,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   void setWarningAcknowledged(bool value) {
     final next = value && activeWarnings.isNotEmpty;
     if (state.warningAcknowledged == next) return;
-    _emit(
-      state.copyWith(
-        warningAcknowledged: next,
-        actionError: null,
-      ),
-    );
+    _emit(state.copyWith(warningAcknowledged: next, actionError: null));
   }
 
   // ---------------------------------------------------------------------------
@@ -1524,7 +1522,8 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     } catch (error) {
       result = DependencyInstallResult(
         success: false,
-        message: 'No se pudieron instalar las dependencias: ${describeError(error)}',
+        message:
+            'No se pudieron instalar las dependencias: ${describeError(error)}',
       );
     }
     if (_disposed || !mounted) return result.success;
@@ -1811,73 +1810,79 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       outputFileName: task.outputFileName,
     );
 
-    final subscription = engine.process(request).listen(
-      (event) {
-        if (_disposed || !mounted) return;
-        final current = _taskById(taskId);
-        if (current == null || current.status.isTerminal) return;
+    final subscription = engine
+        .process(request)
+        .listen(
+          (event) {
+            if (_disposed || !mounted) return;
+            final current = _taskById(taskId);
+            if (current == null || current.status.isTerminal) return;
 
-        switch (event) {
-          case ProcessingProgress(:final progress, :final message, :final status):
-            _updateTask(
-              taskId,
-              status: status,
-              progress: progress,
-              statusMessage: message,
-            );
-          case ProcessingCompleted(:final outputLocation):
-            _completeTask(
-              taskId,
-              status: ProcessingTaskStatus.completed,
-              progress: 1,
-              statusMessage: 'Tarea completada.',
-              outputLocation: outputLocation,
-            );
-          case ProcessingFailed(:final message):
+            switch (event) {
+              case ProcessingProgress(
+                :final progress,
+                :final message,
+                :final status,
+              ):
+                _updateTask(
+                  taskId,
+                  status: status,
+                  progress: progress,
+                  statusMessage: message,
+                );
+              case ProcessingCompleted(:final outputLocation):
+                _completeTask(
+                  taskId,
+                  status: ProcessingTaskStatus.completed,
+                  progress: 1,
+                  statusMessage: 'Tarea completada.',
+                  outputLocation: outputLocation,
+                );
+              case ProcessingFailed(:final message):
+                _completeTask(
+                  taskId,
+                  status: ProcessingTaskStatus.failed,
+                  statusMessage: 'La tarea falló.',
+                  errorMessage: message,
+                );
+              case ProcessingCancelled(:final message):
+                _completeTask(
+                  taskId,
+                  status: ProcessingTaskStatus.cancelled,
+                  statusMessage: message,
+                );
+            }
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (_disposed || !mounted) return;
+            final current = _taskById(taskId);
+            if (current == null || current.status.isTerminal) return;
             _completeTask(
               taskId,
               status: ProcessingTaskStatus.failed,
               statusMessage: 'La tarea falló.',
-              errorMessage: message,
+              errorMessage: describeError(error),
             );
-          case ProcessingCancelled(:final message):
-            _completeTask(
-              taskId,
-              status: ProcessingTaskStatus.cancelled,
-              statusMessage: message,
-            );
-        }
-      },
-      onError: (Object error, StackTrace stackTrace) {
-        if (_disposed || !mounted) return;
-        final current = _taskById(taskId);
-        if (current == null || current.status.isTerminal) return;
-        _completeTask(
-          taskId,
-          status: ProcessingTaskStatus.failed,
-          statusMessage: 'La tarea falló.',
-          errorMessage: describeError(error),
+          },
+          onDone: () {
+            _subscriptions.remove(taskId);
+            if (_disposed || !mounted) return;
+            if (_activeTaskId == taskId) {
+              final current = _taskById(taskId);
+              if (current != null && current.status.isActive) {
+                _completeTask(
+                  taskId,
+                  status: ProcessingTaskStatus.failed,
+                  statusMessage: 'La tarea falló.',
+                  errorMessage: 'El motor finalizó sin completar la tarea.',
+                );
+              } else {
+                _finishActive();
+              }
+            }
+          },
+          cancelOnError: false,
         );
-      },
-      onDone: () {
-        _subscriptions.remove(taskId);
-        if (_disposed || !mounted) return;
-        if (_activeTaskId == taskId) {
-          final current = _taskById(taskId);
-          if (current != null && current.status.isActive) {
-            _completeTask(
-              taskId,
-              status: ProcessingTaskStatus.failed,
-              statusMessage: 'La tarea falló.',
-              errorMessage: 'El motor finalizó sin completar la tarea.',
-            );
-          } else {
-            _finishActive();
-          }
-        }
-      },
-      cancelOnError: false,
-    );
     _subscriptions[taskId] = subscription;
   }
 
@@ -1914,8 +1919,9 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
         _emit(state.copyWith(flow: state.flow.taskFailed(errorMessage)));
       }
     }
-    if (task != null && (status == ProcessingTaskStatus.completed ||
-        status == ProcessingTaskStatus.failed)) {
+    if (task != null &&
+        (status == ProcessingTaskStatus.completed ||
+            status == ProcessingTaskStatus.failed)) {
       _notifyTerminal(task);
     }
     _finishActive();
@@ -1937,12 +1943,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     final title = task.status == ProcessingTaskStatus.completed
         ? 'Tarea completada'
         : 'Tarea fallida';
-    unawaited(
-      _notificationGateway.notify(
-        title: title,
-        body: task.title,
-      ),
-    );
+    unawaited(_notificationGateway.notify(title: title, body: task.title));
   }
 
   Future<void> retryTask(String taskId) async {
@@ -1965,7 +1966,9 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       outputFileName: task.outputFileName,
     );
     _replaceTask(next);
-    _emit(state.copyWith(actionError: null, actionMessage: 'Tarea reencolada.'));
+    _emit(
+      state.copyWith(actionError: null, actionMessage: 'Tarea reencolada.'),
+    );
     _persistTasks();
     _pumpQueue();
   }
@@ -1992,7 +1995,9 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       persist: true,
     );
     try {
-      final engine = _activeTaskId == taskId ? (_runningEngine ?? _engine) : _engine;
+      final engine = _activeTaskId == taskId
+          ? (_runningEngine ?? _engine)
+          : _engine;
       await engine.cancel(taskId);
     } catch (_) {
       // La tarea ya está marcada como cancelada en la interfaz.
@@ -2044,10 +2049,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     if (task == null || location == null || location.isEmpty) return;
     bool shared;
     if (_isRemoteLocation(location)) {
-      shared = await _shareGateway.shareText(
-        location,
-        subject: task.title,
-      );
+      shared = await _shareGateway.shareText(location, subject: task.title);
     } else if (_isLocalPath(location)) {
       shared = await _shareGateway.shareFile(location, text: task.title);
       if (!shared) {
@@ -2133,9 +2135,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
         _emit(state.copyWith(actionMessage: 'Abriendo ubicación: $location'));
       } else {
         _emit(
-          state.copyWith(
-            actionError: 'No se pudo abrir la carpeta: $location',
-          ),
+          state.copyWith(actionError: 'No se pudo abrir la carpeta: $location'),
         );
       }
     }
@@ -2201,26 +2201,28 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       final loaded = await _taskRepository.loadTasks();
       if (_disposed || !mounted || loaded.isEmpty) return;
       final now = DateTime.now();
-      final normalized = loaded.map((task) {
-        if (!task.status.isActive) return task;
-        return ProcessingTask(
-          id: task.id,
-          sourceUrl: task.sourceUrl,
-          title: task.title,
-          export: task.export,
-          status: ProcessingTaskStatus.failed,
-          progress: task.progress,
-          statusMessage: 'La tarea falló.',
-          errorMessage:
-              'La aplicación se cerró antes de completar la tarea. Puedes reintentarla.',
-          createdAt: task.createdAt,
-          updatedAt: now,
-          engineName: task.engineName,
-          durationSeconds: task.durationSeconds,
-          outputPath: task.outputPath,
-          outputFileName: task.outputFileName,
-        );
-      }).toList(growable: false);
+      final normalized = loaded
+          .map((task) {
+            if (!task.status.isActive) return task;
+            return ProcessingTask(
+              id: task.id,
+              sourceUrl: task.sourceUrl,
+              title: task.title,
+              export: task.export,
+              status: ProcessingTaskStatus.failed,
+              progress: task.progress,
+              statusMessage: 'La tarea falló.',
+              errorMessage:
+                  'La aplicación se cerró antes de completar la tarea. Puedes reintentarla.',
+              createdAt: task.createdAt,
+              updatedAt: now,
+              engineName: task.engineName,
+              durationSeconds: task.durationSeconds,
+              outputPath: task.outputPath,
+              outputFileName: task.outputFileName,
+            );
+          })
+          .toList(growable: false);
       _emit(
         state.copyWith(tasks: List<ProcessingTask>.unmodifiable(normalized)),
       );
@@ -2235,9 +2237,7 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   void _persistTasks() {
     if (_disposed) return;
     final snapshot = List<ProcessingTask>.from(state.tasks);
-    unawaited(
-      _taskRepository.saveTasks(snapshot).catchError((_) {}),
-    );
+    unawaited(_taskRepository.saveTasks(snapshot).catchError((_) {}));
   }
 
   ProcessingTask? _taskById(String taskId) {
@@ -2300,7 +2300,8 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
 
   void _replaceTask(ProcessingTask task, {int? index}) {
     if (_disposed || !mounted) return;
-    final position = index ?? state.tasks.indexWhere((item) => item.id == task.id);
+    final position =
+        index ?? state.tasks.indexWhere((item) => item.id == task.id);
     if (position == -1) return;
     final next = List<ProcessingTask>.from(state.tasks);
     next[position] = task;

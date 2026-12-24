@@ -42,9 +42,7 @@ class StubProcessRunner implements ProcessRunner {
 
 class _StubProcessSession implements ProcessSession {
   _StubProcessSession(this.message)
-    : _lines = Stream<ProcessLine>.value(
-        ProcessLine(message, isError: true),
-      );
+    : _lines = Stream<ProcessLine>.value(ProcessLine(message, isError: true));
 
   final String message;
   final Stream<ProcessLine> _lines;

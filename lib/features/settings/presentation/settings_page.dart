@@ -6,6 +6,8 @@ import '../../../core/widgets/section_card.dart';
 import '../domain/entities/app_settings.dart';
 import '../domain/entities/dependency_status.dart';
 import 'state/settings_controller.dart';
+import 'widgets/security_settings_card.dart';
+import 'widgets/theme_settings_card.dart';
 
 /// Ajustes de motores, worker/Cobalt y estado de dependencias locales.
 class SettingsPage extends ConsumerStatefulWidget {
@@ -70,10 +72,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   String? _validate(AppSettings current) {
     final workerUrl = _workerUrl.text.trim();
     final cobaltUrl = _cobaltUrl.text.trim();
-    if (current.engineMode == MediaEngineMode.worker && !_isValidHttpUrl(workerUrl)) {
+    if (current.engineMode == MediaEngineMode.worker &&
+        !_isValidHttpUrl(workerUrl)) {
       return 'El modo Worker requiere una URL http(s) válida.';
     }
-    if (current.engineMode == MediaEngineMode.cobalt && !_isValidHttpUrl(cobaltUrl)) {
+    if (current.engineMode == MediaEngineMode.cobalt &&
+        !_isValidHttpUrl(cobaltUrl)) {
       return 'El modo Cobalt requiere una URL http(s) válida.';
     }
     if (workerUrl.isNotEmpty && !_isValidHttpUrl(workerUrl)) {
@@ -173,7 +177,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   const SizedBox(height: 20),
                   SectionCard(
                     title: 'Motor de procesamiento',
-                    subtitle: 'Elige cómo se inspeccionan y procesan los enlaces.',
+                    subtitle:
+                        'Elige cómo se inspeccionan y procesan los enlaces.',
                     leadingIcon: Icons.alt_route_rounded,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -183,7 +188,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           initialValue: settings.engineMode,
                           decoration: const InputDecoration(
                             labelText: 'Modo del motor',
-                            prefixIcon: Icon(Icons.settings_input_component_rounded),
+                            prefixIcon: Icon(
+                              Icons.settings_input_component_rounded,
+                            ),
                           ),
                           items: <DropdownMenuItem<MediaEngineMode>>[
                             for (final mode in MediaEngineMode.values)
@@ -218,18 +225,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                            color: scheme.surfaceContainerHighest.withValues(
+                              alpha: 0.4,
+                            ),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Icon(Icons.call_split_rounded, size: 18, color: scheme.primary),
+                              Icon(
+                                Icons.call_split_rounded,
+                                size: 18,
+                                color: scheme.primary,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   'Cadena configurada: ${_chainSummary(settings)}',
-                                  style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    height: 1.4,
+                                  ),
                                 ),
                               ),
                             ],
@@ -241,7 +256,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   const SizedBox(height: 16),
                   SectionCard(
                     title: 'Worker HTTP autohospedado',
-                    subtitle: 'API compatible con yt-dlp + FFmpeg. El token se envía como Bearer.',
+                    subtitle:
+                        'API compatible con yt-dlp + FFmpeg. El token se envía como Bearer.',
                     leadingIcon: Icons.dns_outlined,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -266,9 +282,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             labelText: 'Token de acceso (opcional)',
                             prefixIcon: const Icon(Icons.key_rounded),
                             suffixIcon: IconButton(
-                              tooltip: _obscureWorkerToken ? 'Mostrar token' : 'Ocultar token',
+                              tooltip: _obscureWorkerToken
+                                  ? 'Mostrar token'
+                                  : 'Ocultar token',
                               onPressed: () => setState(
-                                () => _obscureWorkerToken = !_obscureWorkerToken,
+                                () =>
+                                    _obscureWorkerToken = !_obscureWorkerToken,
                               ),
                               icon: Icon(
                                 _obscureWorkerToken
@@ -284,7 +303,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   const SizedBox(height: 16),
                   SectionCard(
                     title: 'Cobalt autohospedado',
-                    subtitle: 'Pasarela de descarga opcional. Se envía como cabecera Api-Key.',
+                    subtitle:
+                        'Pasarela de descarga opcional. Se envía como cabecera Api-Key.',
                     leadingIcon: Icons.hub_outlined,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -309,9 +329,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             labelText: 'Api Key de Cobalt (opcional)',
                             prefixIcon: const Icon(Icons.key_rounded),
                             suffixIcon: IconButton(
-                              tooltip: _obscureCobaltToken ? 'Mostrar clave' : 'Ocultar clave',
+                              tooltip: _obscureCobaltToken
+                                  ? 'Mostrar clave'
+                                  : 'Ocultar clave',
                               onPressed: () => setState(
-                                () => _obscureCobaltToken = !_obscureCobaltToken,
+                                () =>
+                                    _obscureCobaltToken = !_obscureCobaltToken,
                               ),
                               icon: Icon(
                                 _obscureCobaltToken
@@ -341,7 +364,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       children: <Widget>[
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Detectar enlaces en el portapapeles'),
+                          title: const Text(
+                            'Detectar enlaces en el portapapeles',
+                          ),
                           subtitle: const Text(
                             'Sugiere un enlace http(s) copiado recientemente sin inspeccionarlo automáticamente.',
                           ),
@@ -362,7 +387,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                   const SizedBox(height: 16),
                   _DependencyCard(state: state),
-                  if (_validationError != null || state.message != null) ...<Widget>[
+                  if (_validationError != null ||
+                      state.message != null) ...<Widget>[
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -429,13 +455,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             ? const SizedBox(
                                 width: 16,
                                 height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Icon(Icons.save_rounded),
                         label: const Text('Guardar ajustes'),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 20),
+                  const ThemeSettingsCard(),
+                  const SizedBox(height: 16),
+                  const SecuritySettingsCard(),
                 ],
               ),
             ),
@@ -459,15 +491,16 @@ class _DependencyCard extends StatelessWidget {
 
     return SectionCard(
       title: 'Dependencias',
-      subtitle: 'Estado de yt-dlp, FFmpeg y Deno para el motor local de escritorio.',
+      subtitle:
+          'Estado de yt-dlp, FFmpeg y Deno para el motor local de escritorio.',
       leadingIcon: Icons.build_circle_outlined,
       trailing: IconButton(
         tooltip: 'Comprobar de nuevo',
         onPressed: state.isLoadingDependencies
             ? null
-            : () => ProviderScope.containerOf(context)
-                  .read(settingsControllerProvider.notifier)
-                  .refreshDependencies(),
+            : () => ProviderScope.containerOf(
+                context,
+              ).read(settingsControllerProvider.notifier).refreshDependencies(),
         icon: state.isLoadingDependencies
             ? const SizedBox(
                 width: 18,
@@ -561,7 +594,9 @@ class _DependencyRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.28),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.55)),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.55),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
