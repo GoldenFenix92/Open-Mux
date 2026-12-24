@@ -70,9 +70,6 @@ class LocalMediaEngineAdapter implements MediaEngineAdapter {
   MediaEngineKind get kind => MediaEngineKind.local;
 
   @override
-  bool get isDemo => false;
-
-  @override
   EngineCapabilities get capabilities => const EngineCapabilities(
     supportsDependencyUpdate: true,
     runsLocally: true,

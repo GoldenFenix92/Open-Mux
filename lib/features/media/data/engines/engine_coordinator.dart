@@ -9,11 +9,11 @@ import '../../../settings/domain/entities/app_settings.dart';
 import '../../domain/engines/media_engine_adapter.dart';
 import '../../domain/entities/engine_strategy.dart';
 import 'cobalt_media_engine_adapter.dart';
-import 'demo_media_engine_adapter.dart';
 import 'fallback_media_engine_adapter.dart';
 import 'http_worker_media_engine_adapter.dart';
-import 'omni_route_media_engine_adapter.dart';
 import 'local_media_engine_factory.dart';
+import 'omni_route_media_engine_adapter.dart';
+import 'unconfigured_media_engine_adapter.dart';
 
 /// Construye la cadena de motores según los ajustes del usuario y la
 /// plataforma.
@@ -29,10 +29,10 @@ import 'local_media_engine_factory.dart';
 /// bajo demanda en la carpeta de datos de la app; si faltan yt-dlp/FFmpeg, el
 /// controlador de trabajo ofrece descargarlos explícitamente.
 ///
-/// La demo solo se usa cuando no hay ningún motor real disponible (por ejemplo
-/// Web sin worker/Cobalt o el modo demo explícito). Nunca se usa como fallback
-/// de una tarea real: fingir una descarga completada sin archivo confunde al
-/// usuario y oculta el error real del motor.
+/// Si no hay ningún motor real disponible (por ejemplo Web o móvil sin
+/// worker/Cobalt/OmniRoute configurado), se devuelve
+/// [UnconfiguredMediaEngineAdapter] con instrucciones claras para configurar
+/// un backend en Ajustes.
 class EngineCoordinator {
   EngineCoordinator({
     required AppConfig config,
@@ -43,7 +43,6 @@ class EngineCoordinator {
     bool isMobile = false,
     DependencyInstaller? dependencyInstaller,
     EngineStrategyPolicy strategyPolicy = const EngineStrategyPolicy(),
-    MediaEngineAdapter Function()? demoFactory,
     MediaEngineAdapter Function(Uri baseUri, String token)? workerFactory,
     MediaEngineAdapter Function(Uri baseUri, String token)? cobaltFactory,
     MediaEngineAdapter Function(Uri baseUri, String token)? omniRouteFactory,
@@ -54,8 +53,7 @@ class EngineCoordinator {
        _ownsHttpClient = httpClient == null,
        _isWeb = isWeb ?? kIsWeb,
        _isMobile = isMobile,
-       _strategyPolicy = strategyPolicy,
-       _demoFactory = demoFactory ?? DemoMediaEngineAdapter.new {
+       _strategyPolicy = strategyPolicy {
     _workerFactory = workerFactory ??
         ((uri, token) => HttpWorkerMediaEngineAdapter(
           baseUri: uri,
@@ -91,7 +89,6 @@ class EngineCoordinator {
   final bool _isMobile;
   final EngineStrategyPolicy _strategyPolicy;
   late final DependencyInstaller _dependencyInstaller;
-  final MediaEngineAdapter Function() _demoFactory;
   late final MediaEngineAdapter Function(Uri baseUri, String token)
   _workerFactory;
   late final MediaEngineAdapter Function(Uri baseUri, String token)
@@ -187,8 +184,6 @@ class EngineCoordinator {
       }
     } else {
       switch (mode) {
-        case MediaEngineMode.demo:
-          add(_demoFactory());
         case MediaEngineMode.local:
           add(local());
         case MediaEngineMode.worker:
@@ -200,7 +195,7 @@ class EngineCoordinator {
         case MediaEngineMode.auto:
           break;
       }
-      if (settings.fallbackEnabled && mode != MediaEngineMode.demo) {
+      if (settings.fallbackEnabled) {
         if (mode != MediaEngineMode.worker) add(worker());
         if (mode != MediaEngineMode.cobalt) add(cobalt());
         if (mode != MediaEngineMode.omniroute) add(omniRoute());
@@ -208,9 +203,9 @@ class EngineCoordinator {
       }
     }
     if (chain.isEmpty) {
-      // Sin ningún motor real disponible (Web sin URLs o modo explícito sin
-      // URL válida): se usa la demo como respaldo visible y marcado como demo.
-      add(_demoFactory());
+      // Sin ningún motor real configurado (Web o móvil sin URLs): se expone
+      // un adaptador sin configurar que guía al usuario hacia Ajustes.
+      add(const UnconfiguredMediaEngineAdapter());
     }
 
     if (chain.length == 1) return chain.first;

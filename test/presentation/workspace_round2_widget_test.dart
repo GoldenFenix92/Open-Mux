@@ -218,6 +218,8 @@ void main() {
       profile: ioProfile(HardwareCapabilityLevel.high),
       backend: backend,
     );
+    controller.setAdvancedMode(true);
+    await tester.pumpAndSettle();
 
     await inspectUrl(tester, 'https://example.com/vertical');
 

@@ -74,7 +74,6 @@ class ProcessingTask {
     this.updatedAt,
     this.errorMessage,
     this.outputLocation,
-    this.isDemo = false,
     this.engineName,
     this.durationSeconds,
     this.outputPath,
@@ -94,7 +93,6 @@ class ProcessingTask {
   final String? outputLocation;
   final DateTime createdAt;
   final DateTime? updatedAt;
-  final bool isDemo;
   final String? engineName;
   final double? durationSeconds;
 
@@ -115,7 +113,6 @@ class ProcessingTask {
     String? outputLocation,
     bool clearOutput = false,
     DateTime? updatedAt,
-    bool? isDemo,
     String? engineName,
   }) {
     return ProcessingTask(
@@ -130,7 +127,6 @@ class ProcessingTask {
       outputLocation: clearOutput ? null : (outputLocation ?? this.outputLocation),
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      isDemo: isDemo ?? this.isDemo,
       engineName: engineName ?? this.engineName,
       durationSeconds: durationSeconds,
       outputPath: outputPath,
@@ -150,7 +146,6 @@ class ProcessingTask {
     'output_location': outputLocation,
     'created_at': createdAt.toIso8601String(),
     'updated_at': updatedAt?.toIso8601String(),
-    'is_demo': isDemo,
     'engine_name': engineName,
     'duration_seconds': durationSeconds,
     'output_path': outputPath,
@@ -183,7 +178,6 @@ class ProcessingTask {
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.now(),
       updatedAt: DateTime.tryParse(json['updated_at'] as String? ?? ''),
-      isDemo: json['is_demo'] == true,
       engineName: json['engine_name'] as String?,
       durationSeconds: (json['duration_seconds'] as num?)?.toDouble(),
       outputPath: json['output_path'] as String?,

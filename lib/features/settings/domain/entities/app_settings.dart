@@ -3,7 +3,6 @@ import '../../../../core/config/app_config.dart';
 /// Motores de extracción/procesamiento disponibles en Open Mux.
 enum MediaEngineMode {
   auto,
-  demo,
   local,
   worker,
   cobalt,
@@ -21,7 +20,6 @@ enum MediaEngineMode {
 extension MediaEngineModeX on MediaEngineMode {
   String get label => switch (this) {
     MediaEngineMode.auto => 'Automático (recomendado)',
-    MediaEngineMode.demo => 'Demo local (simulación)',
     MediaEngineMode.local => 'Local (yt-dlp + FFmpeg)',
     MediaEngineMode.worker => 'Worker HTTP autohospedado',
     MediaEngineMode.cobalt => 'Cobalt autohospedado',
@@ -30,13 +28,11 @@ extension MediaEngineModeX on MediaEngineMode {
 
   String get description => switch (this) {
     MediaEngineMode.auto =>
-      'En escritorio usa el motor local si está disponible y, si falla, continúa con el worker/Cobalt configurados. En Web usa el worker o Cobalt y, como último recurso, la demo.',
-    MediaEngineMode.demo =>
-      'Simula la inspección y el progreso sin descargar ni transcodificar. Útil para probar la interfaz.',
+      'En escritorio usa el motor local o los remotos configurados. En Web y móvil usa el worker, Cobalt u OmniRoute configurados.',
     MediaEngineMode.local =>
       'Ejecuta yt-dlp, FFmpeg y, si está instalado, Deno directamente en este equipo (solo escritorio).',
     MediaEngineMode.worker =>
-      'Envía las tareas a un worker autohospedado con yt-dlp + FFmpeg (compatible con Web y móvil).',
+      'Envía las tareas a un worker autohospedado con yt-dlp + FFmpeg (compatible con Web, Android, iOS y Windows).',
     MediaEngineMode.cobalt =>
       'Usa una instancia autohospedada de Cobalt como pasarela de descarga. No ofrece inspección nativa de metadatos.',
     MediaEngineMode.omniroute =>

@@ -170,24 +170,7 @@ class _TaskCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (task.isDemo) ...<Widget>[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: scheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    'Demo',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.onSecondaryContainer,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-              if (task.engineName != null && !task.isDemo) ...<Widget>[
+              if (task.engineName != null) ...<Widget>[
                 const SizedBox(width: 6),
                 Flexible(
                   child: Container(
@@ -293,7 +276,7 @@ class _TaskCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    task.isDemo ? 'Salida simulada' : 'Resultado',
+                    'Resultado',
                     style: theme.textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: scheme.onSurfaceVariant,
@@ -307,16 +290,6 @@ class _TaskCard extends StatelessWidget {
                       height: 1.35,
                     ),
                   ),
-                  if (task.isDemo) ...<Widget>[
-                    const SizedBox(height: 4),
-                    Text(
-                      'Modo demostración: no se generó ni descargó un archivo real.',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
@@ -341,7 +314,7 @@ class _TaskCard extends StatelessWidget {
                         icon: const Icon(Icons.share_rounded, size: 17),
                         label: const Text('Compartir'),
                       ),
-                      if (hasOutput && !task.isDemo)
+                      if (hasOutput)
                         OutlinedButton.icon(
                           key: ValueKey<String>('open-location-${task.id}'),
                           onPressed: () => controller.openTaskLocation(task.id),

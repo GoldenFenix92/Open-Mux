@@ -119,7 +119,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!kIsWeb) parts.add('Local (escritorio)');
       if (hasWorker) parts.add('Worker HTTP');
       if (hasCobalt) parts.add('Cobalt');
-      parts.add('Demo');
     } else {
       parts.add(settings.engineMode.label);
       if (settings.fallbackEnabled) {
@@ -132,7 +131,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         if (settings.engineMode != MediaEngineMode.local && !kIsWeb) {
           parts.add('Local (escritorio)');
         }
-        if (settings.engineMode != MediaEngineMode.demo) parts.add('Demo');
       }
     }
     return parts.join(' → ');

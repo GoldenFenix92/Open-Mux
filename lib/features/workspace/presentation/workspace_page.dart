@@ -62,13 +62,39 @@ class WorkspacePage extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (onOpenSettings != null)
-                  OutlinedButton.icon(
-                    key: const ValueKey('open-settings-button'),
-                    onPressed: onOpenSettings,
-                    icon: const Icon(Icons.settings_outlined),
-                    label: const Text('Ajustes del motor'),
-                  ),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    SegmentedButton<bool>(
+                      key: const ValueKey('workspace-mode-toggle'),
+                      segments: const <ButtonSegment<bool>>[
+                        ButtonSegment<bool>(
+                          value: false,
+                          icon: Icon(Icons.flash_on_rounded, size: 18),
+                          label: Text('Estándar'),
+                        ),
+                        ButtonSegment<bool>(
+                          value: true,
+                          icon: Icon(Icons.tune_rounded, size: 18),
+                          label: Text('Avanzada'),
+                        ),
+                      ],
+                      selected: <bool>{controller.isAdvancedMode},
+                      onSelectionChanged: (selection) {
+                        controller.setAdvancedMode(selection.first);
+                      },
+                    ),
+                    if (onOpenSettings != null)
+                      OutlinedButton.icon(
+                        key: const ValueKey('open-settings-button'),
+                        onPressed: onOpenSettings,
+                        icon: const Icon(Icons.settings_outlined),
+                        label: const Text('Ajustes del motor'),
+                      ),
+                  ],
+                ),
               ],
             ),
           ],
@@ -77,7 +103,10 @@ class WorkspacePage extends StatelessWidget {
         final leftColumn = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            UrlInputCard(controller: controller),
+            UrlInputCard(
+              controller: controller,
+              showBatchInput: controller.isAdvancedMode,
+            ),
             if (controller.metadata != null) ...<Widget>[
               const SizedBox(height: 16),
               MetadataPreviewCard(metadata: controller.metadata!),
@@ -90,11 +119,13 @@ class WorkspacePage extends StatelessWidget {
         final rightColumn = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            HardwareSummaryCard(
-              controller: controller,
-              onOpenDiagnostics: onOpenHardware,
-            ),
-            const SizedBox(height: 16),
+            if (controller.isAdvancedMode) ...<Widget>[
+              HardwareSummaryCard(
+                controller: controller,
+                onOpenDiagnostics: onOpenHardware,
+              ),
+              const SizedBox(height: 16),
+            ],
             TasksPanel(controller: controller),
           ],
         );
@@ -139,6 +170,7 @@ class WorkspacePage extends StatelessWidget {
                   ],
                   const SizedBox(height: 16),
                   body,
+                  const SizedBox(height: 80),
                 ],
               ),
             ),

@@ -110,7 +110,7 @@ void main() {
   testWidgets('escritorio: barra lateral, inspección, inicio y progreso de tarea', (
     tester,
   ) async {
-    final backend = FakeMediaBackend(isDemo: true);
+    final backend = FakeMediaBackend();
     await pumpOpenMux(
       tester,
       profile: ioProfile(HardwareCapabilityLevel.high),
@@ -119,7 +119,7 @@ void main() {
 
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('Multimedia open source'), findsOneWidget);
-    expect(find.textContaining('Simulador de prueba'), findsWidgets);
+    expect(find.textContaining('Worker de prueba'), findsWidgets);
     expect(find.text('Tareas'), findsOneWidget);
     expect(find.textContaining('Aún no hay trabajos'), findsOneWidget);
 
@@ -138,6 +138,10 @@ void main() {
     await tester.ensureVisible(start);
     await tester.pumpAndSettle();
     await tester.tap(start);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('download-filename-field')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('download-confirm-button')));
     await tester.pumpAndSettle();
 
     expect(backend.requests, hasLength(1));
@@ -176,7 +180,7 @@ void main() {
       find.text('https://cdn.example.com/resultado.mp4'),
       findsOneWidget,
     );
-    expect(find.textContaining('no se generó ni descargó'), findsOneWidget);
+    expect(find.text('Resultado'), findsOneWidget);
   });
 
   testWidgets('Web: alerta de renderizado, confirmación obligatoria y reinicio tras iniciar', (
@@ -189,6 +193,8 @@ void main() {
       backend: backend,
       isWeb: true,
     );
+    controller.setAdvancedMode(true);
+    await tester.pumpAndSettle();
 
     expect(find.text('Perfil web conservador'), findsNothing);
     expect(find.textContaining('Perfil web conservador'), findsOneWidget);
@@ -260,6 +266,8 @@ void main() {
       profile: ioProfile(HardwareCapabilityLevel.high),
       backend: backend,
     );
+    controller.setAdvancedMode(true);
+    await tester.pumpAndSettle();
     await enterAndInspect(tester, 'https://example.com/video');
 
     final chip4k = find.text('2160p (4K)');
@@ -321,6 +329,8 @@ void main() {
       isWeb: true,
       size: const Size(1280, 1100),
     );
+    controller.setAdvancedMode(true);
+    await tester.pumpAndSettle();
     await enterAndInspect(tester, 'https://example.com/video');
 
     final audioSegment = find.text('Audio');
@@ -366,5 +376,68 @@ void main() {
     final mp3 = backend.requests.single.export as Mp3ExportConfiguration;
     expect(mp3.bitrateKbps, 320);
     expect(find.text('Audio MP3 · 320 kbps'), findsOneWidget);
+  });
+
+  testWidgets('modo Estándar predeterminado oculta opciones avanzadas y permite cambiar a Avanzada', (
+    tester,
+  ) async {
+    final backend = FakeMediaBackend();
+    final controller = await pumpOpenMux(
+      tester,
+      profile: ioProfile(HardwareCapabilityLevel.high),
+      backend: backend,
+    );
+
+    expect(controller.isAdvancedMode, isFalse);
+    expect(find.text('Descargar'), findsOneWidget);
+    expect(find.byKey(const ValueKey('toggle-advanced-mode-button')), findsOneWidget);
+    expect(find.text('Contenedor de video'), findsNothing);
+    expect(find.byKey(const ValueKey('batch-url-input')), findsNothing);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('toggle-advanced-mode-button')),
+    );
+    await tester.tap(find.byKey(const ValueKey('toggle-advanced-mode-button')));
+    await tester.pumpAndSettle();
+
+    expect(controller.isAdvancedMode, isTrue);
+    expect(find.text('Contenedor de video'), findsOneWidget);
+    expect(find.byKey(const ValueKey('batch-url-input')), findsOneWidget);
+    expect(find.text('Iniciar tarea'), findsOneWidget);
+  });
+
+  testWidgets('botón de PayPal en esquina inferior derecha abre diálogo con montos 1 a 10 y personalizado', (
+    tester,
+  ) async {
+    final backend = FakeMediaBackend();
+    await pumpOpenMux(
+      tester,
+      profile: ioProfile(HardwareCapabilityLevel.high),
+      backend: backend,
+    );
+
+    final fab = find.byKey(const ValueKey('paypal-donate-fab'));
+    expect(fab, findsOneWidget);
+    await tester.tap(fab);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Apoyar con PayPal'), findsOneWidget);
+    for (var i = 1; i <= 10; i++) {
+      expect(find.byKey(ValueKey<String>('paypal-amount-$i')), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('paypal-amount-custom')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('paypal-amount-10')));
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir PayPal (\$10 USD)'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('paypal-amount-custom')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('paypal-custom-amount-field')),
+      '15.50',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir PayPal (\$15.50 USD)'), findsOneWidget);
   });
 }

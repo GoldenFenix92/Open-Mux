@@ -19,9 +19,6 @@ class UnavailableLocalMediaEngineAdapter implements MediaEngineAdapter {
   MediaEngineKind get kind => MediaEngineKind.local;
 
   @override
-  bool get isDemo => false;
-
-  @override
   EngineCapabilities get capabilities => const EngineCapabilities(
     supportsInspection: false,
     supportsProcessing: false,

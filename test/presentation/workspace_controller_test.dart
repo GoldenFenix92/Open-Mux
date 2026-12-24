@@ -28,7 +28,7 @@ void main() {
 
   group('Inicialización y hardware', () {
     test('initialize carga perfil, matriz y valores por defecto seguros (Web)', () async {
-      final backend = FakeMediaBackend(isDemo: true);
+      final backend = FakeMediaBackend();
       final controller = buildController(
         profile: webProfile(HardwareCapabilityLevel.high),
         backend: backend,
@@ -362,7 +362,7 @@ void main() {
 
   group('Inicio y seguimiento de tareas', () {
     test('inicia una tarea de video con la configuración elegida', () async {
-      final backend = FakeMediaBackend(isDemo: true);
+      final backend = FakeMediaBackend();
       final controller = buildController(
         profile: ioProfile(HardwareCapabilityLevel.high),
         backend: backend,
@@ -389,7 +389,7 @@ void main() {
       final task = controller.tasks.single;
       expect(task.id, request.taskId);
       expect(task.status, ProcessingTaskStatus.analyzing);
-      expect(task.isDemo, isTrue);
+      expect(task.engineName, 'Worker de prueba');
       expect(task.progress, greaterThan(0));
       expect(controller.activeTaskCount, 1);
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/paypal_donate_dialog.dart';
 import '../../about/presentation/about_page.dart';
 import '../../hardware/presentation/hardware_page.dart';
 import '../../media/domain/engines/media_engine_adapter.dart';
@@ -70,6 +71,8 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
 
     if (wide) {
       return Scaffold(
+        floatingActionButton:
+            _selectedIndex == 0 ? const PayPalDonateFab() : null,
         body: SafeArea(
           child: Row(
             children: <Widget>[
@@ -110,6 +113,8 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         ],
       ),
       body: _buildPage(controller),
+      floatingActionButton:
+          _selectedIndex == 0 ? const PayPalDonateFab() : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _select,
@@ -318,7 +323,9 @@ class _BackendChip extends StatelessWidget {
           const SizedBox(width: 7),
           if (compact)
             Text(
-              controller.isDemoBackend ? 'Demo' : controller.backendName,
+              controller.isEngineUnconfigured
+                  ? 'Sin motor'
+                  : controller.backendName,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: foreground,
@@ -354,13 +361,12 @@ class _BackendChip extends StatelessWidget {
   }
 
   static IconData _iconFor(WorkspaceController controller) {
-    if (controller.isDemoBackend) return Icons.science_outlined;
     return switch (controller.engineKind) {
       MediaEngineKind.local => Icons.computer_rounded,
       MediaEngineKind.cobalt => Icons.hub_outlined,
       MediaEngineKind.worker => Icons.cloud_done_outlined,
       MediaEngineKind.fallback => Icons.alt_route_rounded,
-      MediaEngineKind.demo => Icons.science_outlined,
+      MediaEngineKind.unconfigured => Icons.cloud_off_rounded,
     };
   }
 }

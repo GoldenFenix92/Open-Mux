@@ -114,6 +114,7 @@ class WorkspaceState {
     this.installProgress,
     this.installMessage,
     this.installError,
+    this.isAdvancedMode = false,
   });
 
   final HardwareProfile? hardwareProfile;
@@ -172,6 +173,7 @@ class WorkspaceState {
   final DependencyInstallProgress? installProgress;
   final String? installMessage;
   final String? installError;
+  final bool isAdvancedMode;
 
   WorkspaceState copyWith({
     Object? hardwareProfile = _unset,
@@ -210,6 +212,7 @@ class WorkspaceState {
     Object? installProgress = _unset,
     Object? installMessage = _unset,
     Object? installError = _unset,
+    bool? isAdvancedMode,
   }) {
     return WorkspaceState(
       hardwareProfile: identical(hardwareProfile, _unset)
@@ -280,6 +283,7 @@ class WorkspaceState {
       installError: identical(installError, _unset)
           ? this.installError
           : installError as String?,
+      isAdvancedMode: isAdvancedMode ?? this.isAdvancedMode,
     );
   }
 }
@@ -445,10 +449,19 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
   // ---------------------------------------------------------------------------
   MediaEngineAdapter get backend => _engine;
   String get backendName => _engine.name;
-  bool get isDemoBackend => _engine.isDemo;
+  bool get isEngineUnconfigured =>
+      _engine.kind == MediaEngineKind.unconfigured;
   MediaEngineKind get engineKind => _engine.kind;
   EngineCapabilities get engineCapabilities => _engine.capabilities;
   AppSettings get settings => _settings;
+
+  bool get isAdvancedMode => state.isAdvancedMode;
+  void setAdvancedMode(bool value) {
+    if (state.isAdvancedMode == value) return;
+    _emit(state.copyWith(isAdvancedMode: value));
+  }
+
+  void toggleAdvancedMode() => setAdvancedMode(!state.isAdvancedMode);
 
   String get urlDraft => state.urlDraft;
   bool get isInspecting => state.isInspecting;
@@ -1628,7 +1641,6 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       statusMessage: 'En cola…',
       createdAt: now,
       updatedAt: now,
-      isDemo: _engine.isDemo,
       engineName: _engine.name,
       durationSeconds: metadata.duration == null
           ? null
@@ -1656,15 +1668,13 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
 
   /// Pregunta ubicación y nombre del archivo antes de iniciar la descarga.
   ///
-  /// Devuelve `true` si la tarea se añadió a la cola. En modo demo no se
-  /// pregunta nada porque no se genera un archivo real.
+  /// Devuelve `true` si la tarea se añadió a la cola.
   Future<bool> startProcessingWithDialog(BuildContext context) async {
     final blockedReason = startBlockedReason;
     if (blockedReason != null) {
       _emit(state.copyWith(actionError: blockedReason));
       return false;
     }
-    if (isDemoBackend) return startProcessing();
     final metadata = state.metadata;
     final export = _buildExport();
     if (metadata == null || export == null) {
@@ -1732,7 +1742,6 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
           statusMessage: 'En cola…',
           createdAt: now,
           updatedAt: now,
-          isDemo: _engine.isDemo,
           engineName: _engine.name,
         ),
       );
@@ -1950,7 +1959,6 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
       statusMessage: 'En cola…',
       createdAt: task.createdAt,
       updatedAt: now,
-      isDemo: _engine.isDemo,
       engineName: _engine.name,
       durationSeconds: task.durationSeconds,
       outputPath: task.outputPath,
@@ -2065,15 +2073,6 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     final task = _taskById(taskId);
     final location = task?.outputLocation;
     if (task == null || location == null || location.isEmpty) return;
-    if (task.isDemo) {
-      _emit(
-        state.copyWith(
-          actionMessage:
-              'Modo demostración: no hay un archivo real que descargar.',
-        ),
-      );
-      return;
-    }
     if (!_isRemoteLocation(location)) {
       _emit(
         state.copyWith(
@@ -2128,15 +2127,6 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
     final task = _taskById(taskId);
     final location = task?.outputLocation;
     if (task == null || location == null || location.isEmpty) return;
-    if (task.isDemo) {
-      _emit(
-        state.copyWith(
-          actionMessage:
-              'Modo demostración: no hay un archivo real que abrir.',
-        ),
-      );
-      return;
-    }
     final opened = await _downloadGateway.openContainingFolder(location);
     if (!_disposed && mounted) {
       if (opened) {
@@ -2225,7 +2215,6 @@ class WorkspaceController extends StateNotifier<WorkspaceState> {
               'La aplicación se cerró antes de completar la tarea. Puedes reintentarla.',
           createdAt: task.createdAt,
           updatedAt: now,
-          isDemo: task.isDemo,
           engineName: task.engineName,
           durationSeconds: task.durationSeconds,
           outputPath: task.outputPath,

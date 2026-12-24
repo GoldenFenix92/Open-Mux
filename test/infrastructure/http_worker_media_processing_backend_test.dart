@@ -42,13 +42,13 @@ ProcessingRequest buildRequest(String taskId) {
 
 void main() {
   group('HttpWorkerMediaProcessingBackend', () {
-    test('expone nombre del host e isDemo=false', () {
+    test('expone nombre del host y tipo worker', () {
       final backend = HttpWorkerMediaProcessingBackend(
         baseUri: Uri.parse('https://worker.example.com/api'),
         client: MockClient((request) async => http.Response('{}', 200)),
       );
       addTearDown(backend.dispose);
-      expect(backend.isDemo, isFalse);
+      expect(backend.kind, MediaEngineKind.worker);
       expect(backend.name, contains('worker.example.com'));
     });
 

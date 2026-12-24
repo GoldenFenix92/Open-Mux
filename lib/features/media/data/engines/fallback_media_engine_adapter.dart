@@ -32,9 +32,6 @@ class FallbackMediaEngineAdapter implements MediaEngineAdapter {
       engines.length == 1 ? engines.first.kind : MediaEngineKind.fallback;
 
   @override
-  bool get isDemo => engines.every((engine) => engine.isDemo);
-
-  @override
   EngineCapabilities get capabilities => EngineCapabilities(
     supportsInspection: engines.any((engine) => engine.capabilities.supportsInspection),
     supportsProcessing: engines.any((engine) => engine.capabilities.supportsProcessing),

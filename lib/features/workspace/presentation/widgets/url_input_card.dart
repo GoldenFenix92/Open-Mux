@@ -6,9 +6,14 @@ import '../../../../core/widgets/section_card.dart';
 
 /// Entrada de URL individual, lote de enlaces y sugerencia del portapapeles.
 class UrlInputCard extends StatefulWidget {
-  const UrlInputCard({super.key, required this.controller});
+  const UrlInputCard({
+    super.key,
+    required this.controller,
+    this.showBatchInput = true,
+  });
 
   final WorkspaceController controller;
+  final bool showBatchInput;
 
   @override
   State<UrlInputCard> createState() => _UrlInputCardState();
@@ -185,104 +190,103 @@ class _UrlInputCardState extends State<UrlInputCard> {
               ),
             ),
           ],
-          const SizedBox(height: 18),
-          const Divider(),
-          const SizedBox(height: 12),
-          Text(
-            'Lote de enlaces',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Pega uno o varios enlaces por línea. Se normalizan y se descartan duplicados del lote y de la cola.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            key: const ValueKey('batch-url-input'),
-            controller: _batchController,
-            keyboardType: TextInputType.multiline,
-            minLines: 2,
-            maxLines: 4,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: const InputDecoration(
-              hintText:
-                  'https://ejemplo.org/uno\nhttps://ejemplo.org/dos',
-              prefixIcon: Padding(
-                padding: EdgeInsets.only(bottom: 26),
-                child: Icon(Icons.playlist_add_rounded),
+          if (widget.showBatchInput) ...<Widget>[
+            const SizedBox(height: 18),
+            const Divider(),
+            const SizedBox(height: 12),
+            Text(
+              'Lote de enlaces',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              key: const ValueKey('add-batch-button'),
-              onPressed: _addBatch,
-              icon: const Icon(Icons.playlist_add_check_rounded),
-              label: const Text('Añadir al lote'),
-            ),
-          ),
-          if (controller.batchMessage != null) ...<Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
-              controller.batchMessage!,
+              'Pega uno o varios enlaces por línea. Se normalizan y se descartan duplicados del lote y de la cola.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
+                height: 1.35,
               ),
             ),
-          ],
-          if (controller.batchLinks.isNotEmpty) ...<Widget>[
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                for (final uri in controller.batchLinks)
-                  InputChip(
-                    label: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 260),
-                      child: Text(
-                        uri.toString(),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    onDeleted: () => controller.removeBatchLink(uri),
-                    deleteButtonTooltipMessage: 'Quitar del lote',
-                  ),
-              ],
+            TextField(
+              key: const ValueKey('batch-url-input'),
+              controller: _batchController,
+              keyboardType: TextInputType.multiline,
+              minLines: 2,
+              maxLines: 4,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(
+                hintText:
+                    'https://ejemplo.org/uno\nhttps://ejemplo.org/dos',
+                prefixIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 26),
+                  child: Icon(Icons.playlist_add_rounded),
+                ),
+              ),
             ),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: controller.clearBatch,
-                icon: const Icon(Icons.layers_clear_rounded, size: 18),
-                label: const Text('Vaciar lote'),
+              child: OutlinedButton.icon(
+                key: const ValueKey('add-batch-button'),
+                onPressed: _addBatch,
+                icon: const Icon(Icons.playlist_add_check_rounded),
+                label: const Text('Añadir al lote'),
               ),
             ),
+            if (controller.batchMessage != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                controller.batchMessage!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (controller.batchLinks.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final uri in controller.batchLinks)
+                    InputChip(
+                      label: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 260),
+                        child: Text(
+                          uri.toString(),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      onDeleted: () => controller.removeBatchLink(uri),
+                      deleteButtonTooltipMessage: 'Quitar del lote',
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: controller.clearBatch,
+                  icon: const Icon(Icons.layers_clear_rounded, size: 18),
+                  label: const Text('Vaciar lote'),
+                ),
+              ),
+            ],
           ],
           const SizedBox(height: 12),
           _BackendNotice(
-            icon: controller.isDemoBackend
-                ? Icons.science_outlined
-                : _engineIcon(controller),
-            background: controller.isDemoBackend
-                ? scheme.secondaryContainer
+            icon: _engineIcon(controller),
+            background: controller.isEngineUnconfigured
+                ? scheme.errorContainer
                 : scheme.primaryContainer,
-            foreground: controller.isDemoBackend
-                ? scheme.onSecondaryContainer
+            foreground: controller.isEngineUnconfigured
+                ? scheme.onErrorContainer
                 : scheme.onPrimaryContainer,
-            text: controller.isDemoBackend
-                ? 'Motor activo: ${controller.backendName}. Las tareas simulan el progreso y no descargan ni transcodifican archivos reales. '
-                      'Configura un worker, Cobalt o el motor local en Ajustes para procesar contenido real.'
+            text: controller.isEngineUnconfigured
+                ? 'Motor activo: ${controller.backendName}. Configura la URL de tu Worker HTTP, Cobalt u OmniRoute en Ajustes para descargar videos reales en esta plataforma.'
                 : 'Motor activo: ${controller.backendName}. El procesamiento real se realiza en el motor seleccionado; '
                       'Open Mux envía la solicitud, muestra el progreso y permite descargar, copiar o compartir el resultado.',
           ),
@@ -297,7 +301,7 @@ class _UrlInputCardState extends State<UrlInputCard> {
       MediaEngineKind.cobalt => Icons.hub_outlined,
       MediaEngineKind.worker => Icons.cloud_done_outlined,
       MediaEngineKind.fallback => Icons.alt_route_rounded,
-      MediaEngineKind.demo => Icons.science_outlined,
+      MediaEngineKind.unconfigured => Icons.cloud_off_rounded,
     };
   }
 }

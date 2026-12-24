@@ -49,10 +49,10 @@ void main() {
     client.close();
   });
 
-  test('auto en Web sin URLs usa demo (único motor disponible)', () {
+  test('auto en Web sin URLs usa unconfigured (sin modo demo)', () {
     final coordinator = _coordinator(isWeb: true);
     final ids = _engineIds(coordinator, const AppSettings());
-    expect(ids, <String>['demo']);
+    expect(ids, <String>['unconfigured']);
   });
 
   test('modo local explícito con fallback no añade demo', () {
@@ -65,15 +65,6 @@ void main() {
       ),
     );
     expect(ids, <String>['local']);
-  });
-
-  test('modo demo explícito usa solo la demo', () {
-    final coordinator = _coordinator();
-    final ids = _engineIds(
-      coordinator,
-      const AppSettings(engineMode: MediaEngineMode.demo),
-    );
-    expect(ids, <String>['demo']);
   });
 
   test('auto en escritorio encadena worker, Cobalt y local', () {

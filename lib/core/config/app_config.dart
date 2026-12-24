@@ -29,7 +29,7 @@ class AppConfig {
   final String omniRouteBaseUrl;
   final String omniRouteToken;
 
-  /// Modo inicial del motor: `auto`, `demo`, `local`, `worker` o `cobalt`.
+  /// Modo inicial del motor: `auto`, `local`, `worker`, `cobalt` u `omniroute`.
   final String engineMode;
   final bool clipboardAutoDetect;
   final bool notificationsEnabled;

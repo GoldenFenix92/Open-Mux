@@ -45,9 +45,6 @@ class CobaltMediaEngineAdapter implements MediaEngineAdapter {
   MediaEngineKind get kind => MediaEngineKind.cobalt;
 
   @override
-  bool get isDemo => false;
-
-  @override
   EngineCapabilities get capabilities => const EngineCapabilities(
     supportsDependencyUpdate: false,
     runsLocally: false,

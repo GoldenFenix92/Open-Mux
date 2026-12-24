@@ -46,7 +46,7 @@ final class ProcessingCancelled extends ProcessingEvent {
 }
 
 /// Tipo de motor para mostrar iconografía y resúmenes en la interfaz.
-enum MediaEngineKind { demo, local, worker, cobalt, fallback }
+enum MediaEngineKind { unconfigured, local, worker, cobalt, fallback }
 
 /// Capacidades declarativas de un motor.
 class EngineCapabilities {
@@ -68,22 +68,20 @@ class EngineCapabilities {
 /// Contrato común de todos los motores de extracción/procesamiento.
 ///
 /// Implementaciones:
-/// - `DemoMediaEngineAdapter`: simulación local para probar la interfaz.
 /// - `LocalMediaEngineAdapter`: escritorio con yt-dlp + FFmpeg (+ Deno).
 /// - `HttpWorkerMediaEngineAdapter`: worker autohospedado yt-dlp + FFmpeg.
 /// - `CobaltMediaEngineAdapter`: instancia autohospedada de Cobalt.
+/// - `OmniRouteMediaEngineAdapter`: API compatible con OmniRoute /v1.
 /// - `FallbackMediaEngineAdapter`: cadena de motores con reintento ordenado.
+/// - `UnconfiguredMediaEngineAdapter`: estado sin motor remoto configurado.
 abstract interface class MediaEngineAdapter {
-  /// Identificador corto y estable (`demo`, `local`, `worker`, `cobalt`).
+  /// Identificador corto y estable (`local`, `worker`, `cobalt`, `omniroute`).
   String get id;
 
   /// Nombre visible del motor activo.
   String get name;
 
   MediaEngineKind get kind;
-
-  /// `true` si el motor solo simula el procesamiento.
-  bool get isDemo;
 
   EngineCapabilities get capabilities;
 

@@ -89,7 +89,6 @@ HardwareProfile webProfile(
 class FakeMediaBackend implements MediaEngineAdapter {
   FakeMediaBackend({
     this.metadata,
-    this.isDemo = false,
     this.inspectError,
     this.id = 'test',
     this.kind = MediaEngineKind.worker,
@@ -102,13 +101,10 @@ class FakeMediaBackend implements MediaEngineAdapter {
   final MediaEngineKind kind;
 
   @override
-  String get name => isDemo ? 'Simulador de prueba' : 'Worker de prueba';
+  String get name => 'Worker de prueba';
 
   @override
   EngineCapabilities get capabilities => const EngineCapabilities();
-
-  @override
-  final bool isDemo;
 
   MediaMetadata? metadata;
   Object? inspectError;

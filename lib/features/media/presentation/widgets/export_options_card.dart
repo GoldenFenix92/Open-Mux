@@ -20,12 +20,14 @@ class ExportOptionsCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final matrix = controller.qualityMatrix;
+    final advanced = controller.isAdvancedMode;
 
     return SectionCard(
-      title: '2. Formato de salida',
-      subtitle:
-          'Elige el tipo de exportación y ajusta la calidad según el hardware detectado.',
-      leadingIcon: Icons.tune_rounded,
+      title: advanced ? '2. Formato de salida' : '2. Descarga rápida',
+      subtitle: advanced
+          ? 'Elige el tipo de exportación y ajusta la calidad según el hardware detectado.'
+          : 'Configuración optimizada automáticamente para tu dispositivo. Pulsa Descargar o abre Opciones avanzadas.',
+      leadingIcon: advanced ? Icons.tune_rounded : Icons.download_rounded,
       child: matrix == null
           ? _buildMatrixUnavailable(context)
           : Column(
@@ -53,60 +55,62 @@ class ExportOptionsCard extends StatelessWidget {
                   const SizedBox(height: 14),
                   _PresetSummaryBanner(controller: controller),
                 ],
-                const SizedBox(height: 18),
-                if (controller.exportKind == ExportKind.video) ...<Widget>[
-                  _QualityGroup(
-                    title: 'Contenedor de video',
-                    options: matrix.videoContainers,
-                    selected: controller.selectedContainer,
-                    recommendedIds: controller.recommendedIds,
-                    onSelected: controller.selectVideoContainer,
-                  ),
-                  _QualityGroup(
-                    title: 'Códec de video (H.264 hasta 1080p · VP9/AV1 para 4K/8K)',
-                    options: matrix.videoCodecs,
-                    selected: controller.selectedCodec,
-                    recommendedIds: controller.recommendedIds,
-                    onSelected: controller.selectVideoCodec,
-                  ),
-                  _OrientationSelector(controller: controller),
-                  _QualityGroup(
-                    title: 'Resolución de renderizado',
-                    options: matrix.resolutions,
-                    selected: controller.selectedResolution,
-                    recommendedIds: controller.recommendedIds,
-                    onSelected: controller.selectResolution,
-                  ),
-                  _QualityGroup(
-                    title: 'Tasa de cuadros',
-                    options: matrix.frameRates,
-                    selected: controller.selectedFrameRate,
-                    recommendedIds: controller.recommendedIds,
-                    onSelected: controller.selectFrameRate,
-                  ),
-                ] else ...<Widget>[
-                  _QualityGroup(
-                    title: 'Formato de audio',
-                    options: matrix.audioFormats,
-                    selected: controller.selectedAudioFormat,
-                    recommendedIds: controller.recommendedIds,
-                    onSelected: controller.selectAudioFormat,
-                  ),
-                  _QualityGroup(
-                    title: 'Bitrate de audio (kbps CBR)',
-                    options: matrix.audioBitrates,
-                    selected: controller.selectedAudioBitrate,
-                    recommendedIds: controller.recommendedIds,
-                    onSelected: controller.selectAudioBitrate,
-                  ),
-                  Text(
-                    'MP3 CBR a 128/192/256/320 kbps, M4A (AAC) u Opus. '
-                    'La extracción y codificación las realiza el motor/worker configurado.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.4,
+                if (advanced) ...<Widget>[
+                  const SizedBox(height: 18),
+                  if (controller.exportKind == ExportKind.video) ...<Widget>[
+                    _QualityGroup(
+                      title: 'Contenedor de video',
+                      options: matrix.videoContainers,
+                      selected: controller.selectedContainer,
+                      recommendedIds: controller.recommendedIds,
+                      onSelected: controller.selectVideoContainer,
                     ),
-                  ),
+                    _QualityGroup(
+                      title: 'Códec de video (H.264 hasta 1080p · VP9/AV1 para 4K/8K)',
+                      options: matrix.videoCodecs,
+                      selected: controller.selectedCodec,
+                      recommendedIds: controller.recommendedIds,
+                      onSelected: controller.selectVideoCodec,
+                    ),
+                    _OrientationSelector(controller: controller),
+                    _QualityGroup(
+                      title: 'Resolución de renderizado',
+                      options: matrix.resolutions,
+                      selected: controller.selectedResolution,
+                      recommendedIds: controller.recommendedIds,
+                      onSelected: controller.selectResolution,
+                    ),
+                    _QualityGroup(
+                      title: 'Tasa de cuadros',
+                      options: matrix.frameRates,
+                      selected: controller.selectedFrameRate,
+                      recommendedIds: controller.recommendedIds,
+                      onSelected: controller.selectFrameRate,
+                    ),
+                  ] else ...<Widget>[
+                    _QualityGroup(
+                      title: 'Formato de audio',
+                      options: matrix.audioFormats,
+                      selected: controller.selectedAudioFormat,
+                      recommendedIds: controller.recommendedIds,
+                      onSelected: controller.selectAudioFormat,
+                    ),
+                    _QualityGroup(
+                      title: 'Bitrate de audio (kbps CBR)',
+                      options: matrix.audioBitrates,
+                      selected: controller.selectedAudioBitrate,
+                      recommendedIds: controller.recommendedIds,
+                      onSelected: controller.selectAudioBitrate,
+                    ),
+                    Text(
+                      'MP3 CBR a 128/192/256/320 kbps, M4A (AAC) u Opus. '
+                      'La extracción y codificación las realiza el motor/worker configurado.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ],
                 if (controller.activeWarnings.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 18),
@@ -197,20 +201,28 @@ class ExportOptionsCard extends StatelessWidget {
                       final started = await controller
                           .startProcessingWithDialog(context);
                       if (!started || !context.mounted) return;
-                      final message = controller.isDemoBackend
-                          ? 'Tarea de demostración añadida a la cola.'
-                          : 'Tarea añadida a la cola del motor.';
                       ScaffoldMessenger.of(context)
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
-                          SnackBar(content: Text(message)),
+                          const SnackBar(
+                            content: Text('Descarga añadida a la cola del motor.'),
+                          ),
                         );
                     }
                   : null,
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Iniciar tarea'),
+              icon: const Icon(Icons.download_rounded),
+              label: Text(
+                controller.isAdvancedMode ? 'Iniciar tarea' : 'Descargar',
+              ),
             ),
-            if (batchCount > 0)
+            if (!controller.isAdvancedMode)
+              OutlinedButton.icon(
+                key: const ValueKey('toggle-advanced-mode-button'),
+                onPressed: () => controller.setAdvancedMode(true),
+                icon: const Icon(Icons.tune_rounded),
+                label: const Text('Opciones avanzadas'),
+              ),
+            if (controller.isAdvancedMode && batchCount > 0)
               OutlinedButton.icon(
                 key: const ValueKey('start-batch-button'),
                 onPressed: controller.canStartBatch
@@ -232,13 +244,6 @@ class ExportOptionsCard extends StatelessWidget {
                 icon: const Icon(Icons.playlist_play_rounded),
                 label: Text(
                   'Procesar lote ($batchCount)',
-                ),
-              ),
-            if (controller.isDemoBackend)
-              Text(
-                'Se simulará el progreso (modo demo).',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
                 ),
               ),
           ],

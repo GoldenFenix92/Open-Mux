@@ -59,9 +59,6 @@ class OmniRouteMediaEngineAdapter implements MediaEngineAdapter {
   EngineCapabilities get capabilities => const EngineCapabilities();
 
   @override
-  bool get isDemo => false;
-
-  @override
   Future<MediaMetadata> inspect(Uri source) async {
     try {
       final response = await _client

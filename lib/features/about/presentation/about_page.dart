@@ -1,5 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
+import '../../../core/widgets/paypal_donate_dialog.dart';
 import '../../workspace/presentation/state/workspace_controller.dart';
 import '../../../core/widgets/responsible_use_notice.dart';
 import '../../../core/widgets/section_card.dart';
@@ -69,13 +70,9 @@ class AboutPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          controller.isDemoBackend
-                              ? 'Ahora mismo se usa el simulador local (modo demostración): la interfaz, la matriz de calidades, '
-                                    'las alertas Web y el ciclo de vida de tareas son funcionales, pero no se descarga ni transcodifica '
-                                    'contenido real. Configura un worker HTTP, Cobalt o el motor local (yt-dlp + FFmpeg) en Ajustes:'
-                              : 'El motor activo procesa los enlaces mediante el adaptador seleccionado (local, worker HTTP o Cobalt). '
-                                    'Open Mux envía la URL y la configuración de salida, muestra el progreso y permite reintentar, cancelar, descargar, copiar o compartir el resultado. '
-                                    'Puedes cambiar de motor o ajustar la cadena de fallback en Ajustes:',
+                          'El motor activo procesa los enlaces mediante el adaptador seleccionado (local, worker HTTP, Cobalt u OmniRoute). '
+                          'Open Mux envía la URL y la configuración de salida, muestra el progreso y permite reintentar, cancelar, descargar, copiar o compartir el resultado. '
+                          'Puedes cambiar de motor o ajustar la cadena de fallback en Ajustes:',
                           style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
                         ),
                         const SizedBox(height: 12),
@@ -132,6 +129,13 @@ class AboutPage extends StatelessWidget {
                             color: scheme.primary,
                             fontWeight: FontWeight.w600,
                           ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.tonalIcon(
+                          key: const ValueKey('about-paypal-donate-button'),
+                          onPressed: () => PayPalDonateDialog.show(context),
+                          icon: const Icon(Icons.volunteer_activism_rounded),
+                          label: const Text('Donar con PayPal (\$1–\$10 o personalizado)'),
                         ),
                       ],
                     ),
