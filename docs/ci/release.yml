@@ -1,0 +1,135 @@
+name: Release Open Mux (Windows & Linux)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Format, Analyze & Test (Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze
+      - run: flutter test
+
+  build-windows:
+    name: Build Windows Release
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build windows --release
+
+      - name: Sign Windows executable (Authenticode, optional)
+        shell: pwsh
+        env:
+          WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_PFX_BASE64)) {
+            Write-Host "WINDOWS_PFX_BASE64 no configurado; el binario queda sin firmar."
+            exit 0
+          }
+          $pfxPath = "$env:RUNNER_TEMP\codesign.pfx"
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64))
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) { throw "signtool.exe not found" }
+          & $signtool sign /f $pfxPath /p $env:WINDOWS_PFX_PASSWORD /fd SHA256 `
+            /tr http://timestamp.digicert.com /td SHA256 `
+            "build\windows\x64\runner\Release\open_mux.exe"
+          Remove-Item $pfxPath -Force
+
+      - name: Generate SHA-256 & package Windows bundle
+        shell: pwsh
+        run: |
+          $releaseDir = "build\windows\x64\runner\Release"
+          $exeHash = (Get-FileHash "$releaseDir\open_mux.exe" -Algorithm SHA256).Hash.ToLower()
+          "$exeHash  open_mux.exe" | Out-File -Encoding ascii "$releaseDir\SHA256SUMS.txt"
+          Compress-Archive -Path "$releaseDir\*" -DestinationPath "open_mux-windows-x64.zip" -Force
+          $zipHash = (Get-FileHash "open_mux-windows-x64.zip" -Algorithm SHA256).Hash.ToLower()
+          "$zipHash  open_mux-windows-x64.zip" | Out-File -Encoding ascii "SHA256SUMS-windows.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-mux-windows
+          path: |
+            open_mux-windows-x64.zip
+            SHA256SUMS-windows.txt
+
+  build-linux:
+    name: Build Linux Release
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build linux --release
+      - name: Generate SHA-256 & package Linux bundle
+        run: |
+          BUNDLE_DIR="build/linux/x64/release/bundle"
+          (cd "$BUNDLE_DIR" && sha256sum open_mux > SHA256SUMS.txt)
+          tar -czf open_mux-linux-x64.tar.gz -C "$BUNDLE_DIR" .
+          sha256sum open_mux-linux-x64.tar.gz > SHA256SUMS-linux.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-mux-linux
+          path: |
+            open_mux-linux-x64.tar.gz
+            SHA256SUMS-linux.txt
+
+  publish-release:
+    name: Combine Checksums, Sign & Publish Release
+    needs: [build-windows, build-linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Combine SHA256SUMS.txt
+        run: |
+          cat dist/SHA256SUMS-windows.txt dist/SHA256SUMS-linux.txt > dist/SHA256SUMS.txt
+          rm -f dist/SHA256SUMS-windows.txt dist/SHA256SUMS-linux.txt
+      - name: Sign SHA256SUMS.txt with GPG (optional)
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ]; then
+            echo "GPG_PRIVATE_KEY no configurado; se omite firma GPG."
+            exit 0
+          fi
+          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+          echo "$GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 --armor --detach-sign -o dist/SHA256SUMS.txt.asc dist/SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/open_mux-windows-x64.zip
+            dist/open_mux-linux-x64.tar.gz
+            dist/SHA256SUMS.txt*
